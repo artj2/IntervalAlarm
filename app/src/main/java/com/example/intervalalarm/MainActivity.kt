@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -79,8 +81,12 @@ private fun AppContent(
     onIntentConsumed: () -> Unit,
     vm: AlarmViewModel = viewModel()
 ) {
-    var selectedTab by remember { mutableStateOf(Screen.HOME) }
+    var selectedTab by rememberSaveable { mutableStateOf(Screen.HOME) }
     val ctx = LocalContext.current
+
+    BackHandler(enabled = selectedTab == Screen.HISTORY) {
+        selectedTab = Screen.HOME
+    }
 
     // Check if we should navigate to timer from intent or if service is already running
     val remaining by TimerService.remainingSeconds.collectAsState()
