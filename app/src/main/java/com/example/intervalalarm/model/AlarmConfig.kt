@@ -16,6 +16,7 @@ data class AlarmConfig(
     val timeAloneSeconds: Long = 60L,
     val previousTimeAloneSeconds: Long? = null,
     val isTimeAloneReverted: Boolean = false,
+    val isTimeAloneLocked: Boolean = false,
     val adjustmentPercent: Int = 10,
     val almostDoneSeconds: Long = 60L,
     val nextTriggerMillis: Long? = null,

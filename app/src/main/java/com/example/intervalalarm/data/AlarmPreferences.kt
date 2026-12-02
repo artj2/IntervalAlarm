@@ -37,6 +37,7 @@ object AlarmPreferences {
     private val PREVIOUS_TIME_ALONE = longPreferencesKey("previous_time_alone")
     private val TIME_ALONE_REVERTED = booleanPreferencesKey("time_alone_reverted")
     private val TIME_ALONE_UNDO_FROM_MANUAL = booleanPreferencesKey("time_alone_undo_from_manual")
+    private val TIME_ALONE_LOCKED = booleanPreferencesKey("time_alone_locked")
     private val ADJUSTMENT_PERCENT = intPreferencesKey("adjustment_percent")
     private val ALMOST_DONE_SECONDS = longPreferencesKey("almost_done_seconds")
     private val NEXT_TRIGGER_MILLIS = longPreferencesKey("next_trigger_millis")
@@ -70,6 +71,7 @@ object AlarmPreferences {
             timeAloneSeconds = p[TIME_ALONE] ?: 60L,
             previousTimeAloneSeconds = p[PREVIOUS_TIME_ALONE]?.takeIf { it > 0L },
             isTimeAloneReverted = p[TIME_ALONE_REVERTED] ?: false,
+            isTimeAloneLocked = p[TIME_ALONE_LOCKED] ?: false,
             adjustmentPercent = p[ADJUSTMENT_PERCENT] ?: 10,
             almostDoneSeconds = p[ALMOST_DONE_SECONDS] ?: 60L,
             nextTriggerMillis = p[NEXT_TRIGGER_MILLIS]?.takeIf { it > 0L },
@@ -98,6 +100,7 @@ object AlarmPreferences {
             p.remove(TIME_ALONE_REVERTED)
             p.remove(TIME_ALONE_UNDO_FROM_MANUAL)
         }
+        p[TIME_ALONE_LOCKED] = cfg.isTimeAloneLocked
         p[ADJUSTMENT_PERCENT] = cfg.adjustmentPercent
         p[ALMOST_DONE_SECONDS] = cfg.almostDoneSeconds
         if (cfg.nextTriggerMillis != null && cfg.nextTriggerMillis > 0L) {
@@ -134,17 +137,37 @@ object AlarmPreferences {
         ctx.dataStore.edit { p ->
             val current = p[TIME_ALONE] ?: 60L
             val pct = p[ADJUSTMENT_PERCENT] ?: 10
+            val isLocked = p[TIME_ALONE_LOCKED] ?: false
             val updated = calculateAdjustedTimeAlone(current, pct, isSuccess)
-            p[TIME_ALONE] = updated
-            if (updated != current) {
-                p[PREVIOUS_TIME_ALONE] = current
-                p[TIME_ALONE_REVERTED] = false
-                p[TIME_ALONE_UNDO_FROM_MANUAL] = false
+            if (isSuccess && isLocked) {
+                p[TIME_ALONE] = current
+                if (updated != current) {
+                    p[PREVIOUS_TIME_ALONE] = updated
+                    p[TIME_ALONE_REVERTED] = true
+                    p[TIME_ALONE_UNDO_FROM_MANUAL] = false
+                } else {
+                    p.remove(PREVIOUS_TIME_ALONE)
+                    p.remove(TIME_ALONE_REVERTED)
+                    p.remove(TIME_ALONE_UNDO_FROM_MANUAL)
+                }
             } else {
-                p.remove(PREVIOUS_TIME_ALONE)
-                p.remove(TIME_ALONE_REVERTED)
-                p.remove(TIME_ALONE_UNDO_FROM_MANUAL)
+                p[TIME_ALONE] = updated
+                if (updated != current) {
+                    p[PREVIOUS_TIME_ALONE] = current
+                    p[TIME_ALONE_REVERTED] = false
+                    p[TIME_ALONE_UNDO_FROM_MANUAL] = false
+                } else {
+                    p.remove(PREVIOUS_TIME_ALONE)
+                    p.remove(TIME_ALONE_REVERTED)
+                    p.remove(TIME_ALONE_UNDO_FROM_MANUAL)
+                }
             }
+        }
+    }
+
+    suspend fun toggleTimeAloneLocked(ctx: Context) {
+        ctx.dataStore.edit { p ->
+            p[TIME_ALONE_LOCKED] = !(p[TIME_ALONE_LOCKED] ?: false)
         }
     }
 
