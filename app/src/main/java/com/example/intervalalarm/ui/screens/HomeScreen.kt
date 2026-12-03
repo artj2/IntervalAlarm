@@ -2,8 +2,10 @@ package com.example.intervalalarm.ui.screens
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -22,11 +24,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.example.intervalalarm.R
@@ -382,7 +387,7 @@ fun HomeScreen(vm: AlarmViewModel) {
                         modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
                     )
                     TimeWindowSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
-                    IntervalRangeSection(minText, onMinTextChange, maxText, onMaxTextChange, commitFields, true, sectionHeaderStyle, bodyStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
+                    IntervalRangeSection(minText, onMinTextChange, maxText, onMaxTextChange, commitFields, true, sectionHeaderStyle, largeStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
                     RepeatDaysSection(cfg, vm, true, sectionHeaderStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
 
                     val effectiveMin = minText.toIntOrNull() ?: cfg.minIntervalMin
@@ -398,7 +403,7 @@ fun HomeScreen(vm: AlarmViewModel) {
             } else {
                 TimeWindowSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
                 TimeAloneSection(cfg, vm, adjText, onAdjTextChange, commitFields, true, sectionHeaderStyle, largeStyle, bodyStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
-                IntervalRangeSection(minText, onMinTextChange, maxText, onMaxTextChange, commitFields, true, sectionHeaderStyle, bodyStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
+                IntervalRangeSection(minText, onMinTextChange, maxText, onMaxTextChange, commitFields, true, sectionHeaderStyle, largeStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
                 AlertsSection(cfg, vm, sectionHeaderStyle, bodyStyle, scaleFactor, sectionTopPadding, sectionBottomPadding)
                 AlmostDoneSection(cfg, vm, true, sectionHeaderStyle, largeStyle, sectionTopPadding, sectionBottomPadding)
                 RepeatDaysSection(cfg, vm, true, sectionHeaderStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
@@ -766,7 +771,7 @@ private fun TimeAloneSection(
             modifier = Modifier.weight(1.5f)
         )
         IntervalField(
-            label = "%", value = adjText, enabled = enabled, textStyle = bodyStyle, labelStyle = labelStyle,
+            label = "%", value = adjText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
             onValueChange = onAdjTextChange,
             onCommit = onCommit,
             modifier = Modifier.weight(1f)
@@ -823,7 +828,7 @@ private fun AlmostDoneAndAdjustmentSection(
             label = "%",
             value = adjText,
             enabled = enabled,
-            textStyle = bodyStyle,
+            textStyle = largeStyle,
             labelStyle = labelStyle,
             onValueChange = onAdjTextChange,
             onCommit = onCommit,
@@ -841,7 +846,7 @@ private fun IntervalRangeSection(
     onCommit: () -> Unit,
     enabled: Boolean,
     headerStyle: androidx.compose.ui.text.TextStyle,
-    bodyStyle: androidx.compose.ui.text.TextStyle,
+    largeStyle: androidx.compose.ui.text.TextStyle,
     labelStyle: androidx.compose.ui.text.TextStyle,
     topPadding: androidx.compose.ui.unit.Dp,
     bottomPadding: androidx.compose.ui.unit.Dp
@@ -853,13 +858,13 @@ private fun IntervalRangeSection(
     )
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         IntervalField(
-            label = "Min Int", value = minText, enabled = enabled, textStyle = bodyStyle, labelStyle = labelStyle,
+            label = "Min Int", value = minText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
             onValueChange = onMinTextChange,
             onCommit = onCommit,
             modifier = Modifier.weight(1f)
         )
         IntervalField(
-            label = "Max Int", value = maxText, enabled = enabled, textStyle = bodyStyle, labelStyle = labelStyle,
+            label = "Max Int", value = maxText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
             onValueChange = onMaxTextChange,
             onCommit = onCommit,
             modifier = Modifier.weight(1f)
@@ -1270,6 +1275,7 @@ private fun TimePickerCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun IntervalField(
     label: String,
@@ -1282,15 +1288,32 @@ private fun IntervalField(
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
+    val interactionSource = remember { MutableInteractionSource() }
     var wasFocused by remember { mutableStateOf(false) }
 
-    OutlinedTextField(
+    val colors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        disabledContainerColor = MaterialTheme.colorScheme.surface,
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        disabledBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f),
+        focusedLabelColor = MaterialTheme.colorScheme.primary,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        disabledLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    )
+
+    BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label, style = labelStyle) },
         enabled = enabled,
         singleLine = true,
-        textStyle = textStyle,
+        interactionSource = interactionSource,
+        textStyle = textStyle.copy(
+            textAlign = TextAlign.Center,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+        ),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Number,
             imeAction = ImeAction.Done
@@ -1308,6 +1331,30 @@ private fun IntervalField(
                 wasFocused = false
                 onCommit()
             }
+        },
+        decorationBox = { innerTextField ->
+            OutlinedTextFieldDefaults.DecorationBox(
+                value = value,
+                innerTextField = innerTextField,
+                enabled = enabled,
+                singleLine = true,
+                visualTransformation = VisualTransformation.None,
+                interactionSource = interactionSource,
+                label = { Text(label, style = labelStyle) },
+                colors = colors,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                container = {
+                    OutlinedTextFieldDefaults.Container(
+                        enabled = enabled,
+                        isError = false,
+                        interactionSource = interactionSource,
+                        colors = colors,
+                        shape = CardDefaults.outlinedShape,
+                        focusedBorderThickness = 2.dp,
+                        unfocusedBorderThickness = 1.dp
+                    )
+                }
+            )
         }
     )
 }
