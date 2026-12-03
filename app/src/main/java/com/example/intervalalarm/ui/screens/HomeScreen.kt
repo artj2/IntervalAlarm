@@ -889,14 +889,14 @@ private fun IntervalRangeSection(
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             IntervalField(
-                label = "Min Int", value = minText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
+                label = stringResource(R.string.label_min_int), value = minText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
                 verticalPadding = cardVerticalPadding,
                 onValueChange = onMinTextChange,
                 onCommit = onCommit,
                 modifier = Modifier.weight(1f)
             )
             IntervalField(
-                label = "Max Int", value = maxText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
+                label = stringResource(R.string.label_max_int), value = maxText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
                 verticalPadding = cardVerticalPadding,
                 onValueChange = onMaxTextChange,
                 onCommit = onCommit,
@@ -1096,14 +1096,14 @@ private fun ToggleRow(
                     OutlinedTextField(
                         value = localM,
                         onValueChange = { if (it.length <= 2 && it.all { char -> char.isDigit() }) localM = it },
-                        label = { Text("M") },
+                        label = { Text(stringResource(R.string.unit_minutes)) },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
                     OutlinedTextField(
                         value = localS,
                         onValueChange = { if (it.length <= 2 && it.all { char -> char.isDigit() }) localS = it },
-                        label = { Text("S") },
+                        label = { Text(stringResource(R.string.unit_seconds)) },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
@@ -1182,21 +1182,21 @@ private fun TimeAlonePickerDialog(
                 OutlinedTextField(
                     value = localH,
                     onValueChange = { if (it.length <= 2 && it.all { char -> char.isDigit() }) localH = it },
-                    label = { Text("H") },
+                    label = { Text(stringResource(R.string.unit_hours)) },
                     modifier = Modifier.weight(1f),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
                 OutlinedTextField(
                     value = localM,
                     onValueChange = { if (it.length <= 2 && it.all { char -> char.isDigit() }) localM = it },
-                    label = { Text("M") },
+                    label = { Text(stringResource(R.string.unit_minutes)) },
                     modifier = Modifier.weight(1f),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
                 OutlinedTextField(
                     value = localS,
                     onValueChange = { if (it.length <= 2 && it.all { char -> char.isDigit() }) localS = it },
-                    label = { Text("S") },
+                    label = { Text(stringResource(R.string.unit_seconds)) },
                     modifier = Modifier.weight(1f),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
@@ -1267,14 +1267,14 @@ private fun AlmostDonePickerCard(
                         OutlinedTextField(
                             value = localM,
                             onValueChange = { if (it.length <= 2 && it.all { char -> char.isDigit() }) localM = it },
-                            label = { Text("M") },
+                            label = { Text(stringResource(R.string.unit_minutes)) },
                             modifier = Modifier.weight(1f),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                         )
                         OutlinedTextField(
                             value = localS,
                             onValueChange = { if (it.length <= 2 && it.all { char -> char.isDigit() }) localS = it },
-                            label = { Text("S") },
+                            label = { Text(stringResource(R.string.unit_seconds)) },
                             modifier = Modifier.weight(1f),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                         )

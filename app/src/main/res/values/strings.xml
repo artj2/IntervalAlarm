@@ -18,6 +18,11 @@
     <string name="label_start">Start</string>
     <string name="label_end">End</string>
     <string name="interval_range">Interval Range (minutes)</string>
+    <string name="label_min_int">Min Int</string>
+    <string name="label_max_int">Max Int</string>
+    <string name="unit_hours">H</string>
+    <string name="unit_minutes">M</string>
+    <string name="unit_seconds">S</string>
     <string name="section_alerts">Alerts</string>
     <string name="alert_sound">Sound</string>
     <string name="alert_vibration">Vibration</string>
@@ -46,6 +51,10 @@
     <string name="dialog_clear_none_to_delete">No logs older than the selected range.</string>
     <string name="btn_clear">Clear</string>
     <string name="history_status_interrupted">Interrupted</string>
+    <string name="history_status_dismissed">Dismissed</string>
+    <string name="history_status_success">Success — %1$s</string>
+    <string name="history_status_failed">Failed — %1$s of %2$s</string>
+    <string name="history_status_fired">Fired</string>
 
     <!-- Alarm Firing -->
     <string name="notif_firing_title">Alarm firing…</string>
@@ -63,6 +72,8 @@
     <string name="btn_success">Success!</string>
     <string name="msg_defaulting_success">Defaulting to Success…</string>
     <string name="notif_timer_complete_text">Target time reached! Defaulting to Success in 10s…</string>
+    <string name="notif_timer_failed_title">Time Alone Failed</string>
+    <string name="notif_timer_failed_text">The session has ended.</string>
     <string name="label_time_alone">Time Alone</string>
     <string name="cd_undo_time_alone">Revert to previous Time Alone</string>
     <string name="cd_redo_time_alone">Restore current Time Alone</string>
@@ -82,6 +93,8 @@
     <string name="next_none_scheduled">None scheduled</string>
     <string name="next_due_now">Due now</string>
     <string name="next_less_than_min">in less than a minute</string>
+    <string name="next_in_hours_mins">in %1$dh %2$dm</string>
+    <string name="next_in_days_hours">in %1$dd %2$dh</string>
     <string name="time_tomorrow_at">Tomorrow at %1$s</string>
     <string name="time_day_at">%1$s at %2$s</string>
 
@@ -89,10 +102,23 @@
     <string name="channel_alarm_name">Alarm Notifications</string>
     <string name="channel_service_name">Alarm Service</string>
     <string name="channel_timer_name">Timer Service</string>
+    <string name="channel_timer_alerts_name">Timer Alerts</string>
 
     <plurals name="alarms_logged">
         <item quantity="one">%1$d alarm logged</item>
         <item quantity="other">%1$d alarms logged</item>
+    </plurals>
+    <plurals name="next_in_minutes">
+        <item quantity="one">in %1$d minute</item>
+        <item quantity="other">in %1$d minutes</item>
+    </plurals>
+    <plurals name="next_in_hours">
+        <item quantity="one">in %1$d hour</item>
+        <item quantity="other">in %1$d hours</item>
+    </plurals>
+    <plurals name="next_in_days">
+        <item quantity="one">in %1$d day</item>
+        <item quantity="other">in %1$d days</item>
     </plurals>
     <plurals name="dialog_clear_preview">
         <item quantity="one">Will delete %1$d of %2$d log. This cannot be undone.</item>

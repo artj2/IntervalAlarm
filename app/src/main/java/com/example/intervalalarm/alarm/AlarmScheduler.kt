@@ -176,12 +176,20 @@ object AlarmScheduler {
         val countdownText = when {
             diffMs <= 0L -> ctx.getString(R.string.next_due_now)
             diffMinutes < 1L -> ctx.getString(R.string.next_less_than_min)
-            diffHours < 1L -> if (diffMinutes == 1L) "in 1 minute" else "in $diffMinutes minutes"
-            diffHours < 24L -> if (remainingMins > 0L) "in ${diffHours}h ${remainingMins}m" else if (diffHours == 1L) "in 1 hour" else "in $diffHours hours"
+            diffHours < 1L -> ctx.resources.getQuantityString(R.plurals.next_in_minutes, diffMinutes.toInt(), diffMinutes)
+            diffHours < 24L -> if (remainingMins > 0L) {
+                ctx.getString(R.string.next_in_hours_mins, diffHours, remainingMins)
+            } else {
+                ctx.resources.getQuantityString(R.plurals.next_in_hours, diffHours.toInt(), diffHours)
+            }
             else -> {
                 val days = diffHours / 24L
                 val remHours = diffHours % 24L
-                if (remHours > 0L) "in ${days}d ${remHours}h" else if (days == 1L) "in 1 day" else "in $days days"
+                if (remHours > 0L) {
+                    ctx.getString(R.string.next_in_days_hours, days, remHours)
+                } else {
+                    ctx.resources.getQuantityString(R.plurals.next_in_days, days.toInt(), days)
+                }
             }
         }
 
