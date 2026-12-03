@@ -723,7 +723,7 @@ private fun TimeAloneSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                modifier = Modifier.weight(1.5f),
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -791,7 +791,7 @@ private fun TimeAloneSection(
                 seconds = cfg.timeAloneSeconds, enabled = enabled, textStyle = largeStyle,
                 verticalPadding = cardVerticalPadding,
                 onPick = { vm.setTimeAloneSeconds(it) },
-                modifier = Modifier.weight(1.5f)
+                modifier = Modifier.weight(1f)
             )
             IntervalField(
                 label = "%", value = adjText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
@@ -830,7 +830,7 @@ private fun AlmostDoneAndAdjustmentSection(
             Text(
                 stringResource(R.string.section_almost_done),
                 style = headerStyle,
-                modifier = Modifier.weight(1.5f)
+                modifier = Modifier.weight(1f)
             )
             Text(
                 stringResource(R.string.label_adjustment),
@@ -849,7 +849,7 @@ private fun AlmostDoneAndAdjustmentSection(
                 textStyle = largeStyle,
                 verticalPadding = cardVerticalPadding,
                 onPick = { vm.updateConfig { copy(almostDoneSeconds = it) } },
-                modifier = Modifier.weight(1.5f)
+                modifier = Modifier.weight(1f)
             )
             IntervalField(
                 label = "%",
