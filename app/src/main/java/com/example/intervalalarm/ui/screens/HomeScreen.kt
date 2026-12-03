@@ -2,6 +2,7 @@ package com.example.intervalalarm.ui.screens
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -1244,18 +1245,53 @@ private fun TimePickerCard(
     onPick: (Int, Int) -> Unit, modifier: Modifier = Modifier
 ) {
     var showDialog by remember { mutableStateOf(false) }
+    val formatted = fmtTime(hour, minute)
+    val interactionSource = remember { MutableInteractionSource() }
+    val colors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        disabledContainerColor = MaterialTheme.colorScheme.surface,
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        disabledBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f),
+        focusedLabelColor = MaterialTheme.colorScheme.primary,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        disabledLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    )
 
-    OutlinedCard(onClick = { if (enabled) showDialog = true }, modifier = modifier, enabled = enabled) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(label, style = labelStyle)
-            Text(fmtTime(hour, minute), style = textStyle)
-        }
+    Box(
+        modifier = modifier.clickable(enabled = enabled) { showDialog = true }
+    ) {
+        OutlinedTextFieldDefaults.DecorationBox(
+            value = formatted,
+            innerTextField = {
+                Text(
+                    text = formatted,
+                    style = textStyle,
+                    textAlign = TextAlign.Center,
+                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            enabled = enabled,
+            singleLine = true,
+            visualTransformation = VisualTransformation.None,
+            interactionSource = interactionSource,
+            label = { Text(label, style = labelStyle) },
+            colors = colors,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            container = {
+                OutlinedTextFieldDefaults.Container(
+                    enabled = enabled,
+                    isError = false,
+                    interactionSource = interactionSource,
+                    colors = colors,
+                    shape = CardDefaults.outlinedShape,
+                    focusedBorderThickness = 2.dp,
+                    unfocusedBorderThickness = 1.dp
+                )
+            }
+        )
     }
     if (showDialog) {
         val tpState = rememberTimePickerState(initialHour = hour, initialMinute = minute)
