@@ -174,8 +174,8 @@ fun HomeScreen(vm: AlarmViewModel) {
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary
         )
-        val sectionTopPadding = (6.dp * scaleFactor).coerceIn(4.dp, 14.dp)
-        val sectionBottomPadding = (3.dp * scaleFactor).coerceIn(2.dp, 6.dp)
+        val sectionTopPadding = (4.dp * scaleFactor).coerceIn(3.dp, 12.dp)
+        val sectionBottomPadding = (8.dp * scaleFactor).coerceIn(6.dp, 12.dp)
         val cardVerticalPadding = (8.dp * scaleFactor).coerceIn(6.dp, 12.dp)
         val distributeEvenly = !cfg.isActive && !isFiring
 
@@ -675,7 +675,7 @@ private fun TimeWindowSection(
         Text(
             stringResource(R.string.time_window),
             style = headerStyle,
-            modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
+            modifier = Modifier.padding(top = topPadding, bottom = bottomPadding + 2.dp)
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TimePickerCard(
@@ -717,7 +717,7 @@ private fun TimeAloneSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = topPadding, bottom = bottomPadding),
+                .padding(top = topPadding, bottom = bottomPadding + 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -822,7 +822,7 @@ private fun AlmostDoneAndAdjustmentSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = topPadding, bottom = bottomPadding),
+                .padding(top = topPadding, bottom = bottomPadding + 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -884,7 +884,7 @@ private fun IntervalRangeSection(
         Text(
             stringResource(R.string.interval_range),
             style = headerStyle,
-            modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
+            modifier = Modifier.padding(top = topPadding, bottom = bottomPadding + 2.dp)
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             IntervalField(
