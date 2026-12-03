@@ -45,6 +45,12 @@ class AlarmViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun toggleTimeAloneLocked() {
+        viewModelScope.launch {
+            AlarmPreferences.toggleTimeAloneLocked(ctx)
+        }
+    }
+
     private fun stopFiringAlarmIfNeeded() {
         if (AlarmFiringService.isFiring.value) {
             val intent = Intent(ctx, AlarmFiringService::class.java).apply {

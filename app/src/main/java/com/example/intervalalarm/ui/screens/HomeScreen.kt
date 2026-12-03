@@ -13,6 +13,8 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -313,6 +315,7 @@ fun HomeScreen(vm: AlarmViewModel) {
                     bottomPadding = sectionBottomPadding,
                     onPickTimeAlone = { vm.setTimeAloneSeconds(it) },
                     onTogglePreviousTimeAlone = { vm.togglePreviousTimeAlone() },
+                    onToggleTimeAloneLocked = { vm.toggleTimeAloneLocked() },
                     onStartForToday = { vm.startForToday() }
                 )
 
@@ -386,6 +389,7 @@ private fun NextAloneTimeSection(
     bottomPadding: androidx.compose.ui.unit.Dp,
     onPickTimeAlone: (Long) -> Unit,
     onTogglePreviousTimeAlone: () -> Unit,
+    onToggleTimeAloneLocked: () -> Unit,
     onStartForToday: () -> Unit
 ) {
     val ctx = LocalContext.current
@@ -527,6 +531,40 @@ private fun NextAloneTimeSection(
                             }
                         }
                     }
+                    Surface(
+                        onClick = onToggleTimeAloneLocked,
+                        shape = MaterialTheme.shapes.small,
+                        color = if (cfg.isTimeAloneLocked) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f)
+                        }
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(
+                                horizontal = (8.dp * scaleFactor).coerceIn(6.dp, 12.dp),
+                                vertical = (6.dp * scaleFactor).coerceIn(4.dp, 8.dp)
+                            ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (cfg.isTimeAloneLocked) {
+                                    Icons.Default.Lock
+                                } else {
+                                    Icons.Default.LockOpen
+                                },
+                                contentDescription = stringResource(
+                                    if (cfg.isTimeAloneLocked) R.string.cd_unlock_time_alone else R.string.cd_lock_time_alone
+                                ),
+                                modifier = Modifier.size((18.dp * scaleFactor).coerceIn(16.dp, 22.dp)),
+                                tint = if (cfg.isTimeAloneLocked) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -640,6 +678,28 @@ private fun TimeAloneSection(
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
+            }
+            IconButton(
+                onClick = { vm.toggleTimeAloneLocked() },
+                enabled = enabled,
+                modifier = Modifier.size(28.dp)
+            ) {
+                Icon(
+                    imageVector = if (cfg.isTimeAloneLocked) {
+                        Icons.Default.Lock
+                    } else {
+                        Icons.Default.LockOpen
+                    },
+                    contentDescription = stringResource(
+                        if (cfg.isTimeAloneLocked) R.string.cd_unlock_time_alone else R.string.cd_lock_time_alone
+                    ),
+                    modifier = Modifier.size(19.dp),
+                    tint = when {
+                        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        cfg.isTimeAloneLocked -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    }
+                )
             }
         }
         Text(
