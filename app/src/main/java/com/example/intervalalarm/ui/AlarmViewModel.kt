@@ -147,9 +147,7 @@ class AlarmViewModel(app: Application) : AndroidViewModel(app) {
                 0L
             }
 
-            val shouldCheckToday = cfg.repeatDays.isEmpty() ||
-                cfg.repeatDays.contains(today.dayOfWeek.value) ||
-                includeTodayOverride
+            val shouldCheckToday = cfg.repeatDays.isEmpty() || includeTodayOverride
 
             if (shouldCheckToday && remainingMsToday < minIntervalMs) {
                 android.widget.Toast.makeText(
