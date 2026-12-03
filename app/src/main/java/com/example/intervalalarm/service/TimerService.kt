@@ -61,10 +61,12 @@ class TimerService : Service() {
                 startTimer(initialSeconds, historyId, almostDoneSeconds)
             }
             ACTION_FAILED -> {
-                handleFailureAction()
+                val fromInApp = intent.getBooleanExtra(EXTRA_FROM_IN_APP, false)
+                handleFailureAction(fromInApp)
             }
             ACTION_SUCCESS -> {
-                finalActionSuccess()
+                val fromInApp = intent.getBooleanExtra(EXTRA_FROM_IN_APP, false)
+                finalActionSuccess(fromInApp)
             }
             null -> {
                 startForeground(
@@ -429,7 +431,7 @@ class TimerService : Service() {
         )
     }
 
-    private fun finalActionSuccess() {
+    private fun finalActionSuccess(fromInApp: Boolean = false) {
         if (!outcomeHandled.compareAndSet(false, true)) return
         val token = activeSessionToken.get()
         val localHistoryId = currentHistoryId
@@ -453,7 +455,9 @@ class TimerService : Service() {
                 )
                 if (resolved == null) {
                     if (activeSessionToken.get() == token) {
-                        getSystemService(NotificationManager::class.java)?.cancel(NOTIF_ID_ALERT)
+                        val nm = getSystemService(NotificationManager::class.java)
+                        nm?.cancel(NOTIF_ID_ALERT)
+                        nm?.cancel(NOTIF_ID_ALMOST_DONE)
                         stopSelf()
                     }
                     return@withLock
@@ -463,14 +467,20 @@ class TimerService : Service() {
                 if (activeSessionToken.get() == token) {
                     AlarmPreferences.clearTimerSession(this@TimerService)
                     resumeIntervals()
-                    showCompletionNotification(true)
+                    val nm = getSystemService(NotificationManager::class.java)
+                    nm?.cancel(NOTIF_ID_ALMOST_DONE)
+                    if (fromInApp) {
+                        nm?.cancel(NOTIF_ID_ALERT)
+                    } else {
+                        showCompletionNotification(true)
+                    }
                     stopSelf()
                 }
             }
         }
     }
 
-    private fun handleFailureAction() {
+    private fun handleFailureAction(fromInApp: Boolean = false) {
         if (!outcomeHandled.compareAndSet(false, true)) return
         val token = activeSessionToken.get()
         val localHistoryId = currentHistoryId
@@ -494,7 +504,9 @@ class TimerService : Service() {
                 )
                 if (resolved == null) {
                     if (activeSessionToken.get() == token) {
-                        getSystemService(NotificationManager::class.java)?.cancel(NOTIF_ID_ALERT)
+                        val nm = getSystemService(NotificationManager::class.java)
+                        nm?.cancel(NOTIF_ID_ALERT)
+                        nm?.cancel(NOTIF_ID_ALMOST_DONE)
                         stopSelf()
                     }
                     return@withLock
@@ -504,7 +516,11 @@ class TimerService : Service() {
                 if (activeSessionToken.get() == token) {
                     AlarmPreferences.clearTimerSession(this@TimerService)
                     resumeIntervals()
-                    if (resolved.wasFinished) {
+                    val nm = getSystemService(NotificationManager::class.java)
+                    nm?.cancel(NOTIF_ID_ALMOST_DONE)
+                    if (fromInApp) {
+                        nm?.cancel(NOTIF_ID_ALERT)
+                    } else if (resolved.wasFinished) {
                         showCompletionNotification(false)
                     }
                     stopSelf()
@@ -577,6 +593,7 @@ class TimerService : Service() {
         const val EXTRA_SECONDS = "extra_seconds"
         const val EXTRA_HISTORY_ID = "extra_history_id"
         const val EXTRA_ALMOST_DONE_SECONDS = "extra_almost_done_seconds"
+        const val EXTRA_FROM_IN_APP = "extra_from_in_app"
         private const val NOTIF_ID = 9003
         private const val NOTIF_ID_ALERT = 9004
         private const val NOTIF_ID_ALMOST_DONE = 9005

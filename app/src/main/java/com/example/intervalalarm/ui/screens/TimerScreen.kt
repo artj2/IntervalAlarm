@@ -44,6 +44,7 @@ fun TimerScreen(onReturn: () -> Unit) {
                 onClick = {
                     val intent = Intent(ctx, TimerService::class.java).apply {
                         action = TimerService.ACTION_FAILED
+                        putExtra(TimerService.EXTRA_FROM_IN_APP, true)
                     }
                     ctx.startService(intent)
                     onReturn()
@@ -106,6 +107,7 @@ fun TimerScreen(onReturn: () -> Unit) {
                     onClick = {
                         val intent = Intent(ctx, TimerService::class.java).apply {
                             action = TimerService.ACTION_SUCCESS
+                            putExtra(TimerService.EXTRA_FROM_IN_APP, true)
                         }
                         ctx.startService(intent)
                         onReturn()
@@ -119,6 +121,7 @@ fun TimerScreen(onReturn: () -> Unit) {
                     onClick = {
                         val intent = Intent(ctx, TimerService::class.java).apply {
                             action = TimerService.ACTION_FAILED
+                            putExtra(TimerService.EXTRA_FROM_IN_APP, true)
                         }
                         ctx.startService(intent)
                         onReturn()
