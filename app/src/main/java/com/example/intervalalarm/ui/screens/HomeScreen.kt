@@ -358,8 +358,20 @@ fun HomeScreen(vm: AlarmViewModel) {
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
                     )
-                    AdjustmentSection(adjText, onAdjTextChange, commitFields, true, sectionHeaderStyle, bodyStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
-                    AlmostDoneSection(cfg, vm, true, sectionHeaderStyle, largeStyle, sectionTopPadding, sectionBottomPadding)
+                    AlmostDoneAndAdjustmentSection(
+                        cfg = cfg,
+                        vm = vm,
+                        adjText = adjText,
+                        onAdjTextChange = onAdjTextChange,
+                        onCommit = commitFields,
+                        enabled = true,
+                        headerStyle = sectionHeaderStyle,
+                        largeStyle = largeStyle,
+                        bodyStyle = bodyStyle,
+                        labelStyle = labelStyle,
+                        topPadding = sectionTopPadding,
+                        bottomPadding = sectionBottomPadding
+                    )
 
                     HorizontalDivider(modifier = Modifier.padding(top = sectionTopPadding + 4.dp, bottom = 4.dp))
 
@@ -763,32 +775,61 @@ private fun TimeAloneSection(
 }
 
 @Composable
-private fun AdjustmentSection(
+private fun AlmostDoneAndAdjustmentSection(
+    cfg: com.example.intervalalarm.model.AlarmConfig,
+    vm: AlarmViewModel,
     adjText: String,
     onAdjTextChange: (String) -> Unit,
     onCommit: () -> Unit,
     enabled: Boolean,
     headerStyle: androidx.compose.ui.text.TextStyle,
+    largeStyle: androidx.compose.ui.text.TextStyle,
     bodyStyle: androidx.compose.ui.text.TextStyle,
     labelStyle: androidx.compose.ui.text.TextStyle,
     topPadding: androidx.compose.ui.unit.Dp,
     bottomPadding: androidx.compose.ui.unit.Dp
 ) {
-    Text(
-        stringResource(R.string.label_adjustment),
-        style = headerStyle,
-        modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
-    )
-    IntervalField(
-        label = "%",
-        value = adjText,
-        enabled = enabled,
-        textStyle = bodyStyle,
-        labelStyle = labelStyle,
-        onValueChange = onAdjTextChange,
-        onCommit = onCommit,
-        modifier = Modifier.fillMaxWidth()
-    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = topPadding, bottom = bottomPadding),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            stringResource(R.string.section_almost_done),
+            style = headerStyle,
+            modifier = Modifier.weight(1.5f)
+        )
+        Text(
+            stringResource(R.string.label_adjustment),
+            style = headerStyle,
+            modifier = Modifier.weight(1f)
+        )
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AlmostDonePickerCard(
+            seconds = cfg.almostDoneSeconds,
+            enabled = enabled,
+            textStyle = largeStyle,
+            onPick = { vm.updateConfig { copy(almostDoneSeconds = it) } },
+            modifier = Modifier.weight(1.5f)
+        )
+        IntervalField(
+            label = "%",
+            value = adjText,
+            enabled = enabled,
+            textStyle = bodyStyle,
+            labelStyle = labelStyle,
+            onValueChange = onAdjTextChange,
+            onCommit = onCommit,
+            modifier = Modifier.weight(1f)
+        )
+    }
 }
 
 @Composable
