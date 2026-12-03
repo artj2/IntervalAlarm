@@ -159,27 +159,41 @@ fun HomeScreen(vm: AlarmViewModel) {
         )
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
+    ) {
         val screenHeight = maxHeight
-        val scaleFactor = (screenHeight / 700.dp).coerceIn(0.8f, 1.5f)
+        val scaleFactor = (screenHeight / 740.dp).coerceIn(0.88f, 1.35f)
         val labelStyle = MaterialTheme.typography.labelMedium.copy(fontSize = (MaterialTheme.typography.labelMedium.fontSize * scaleFactor))
         val bodyStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = (MaterialTheme.typography.bodyMedium.fontSize * scaleFactor))
         val titleStyle = MaterialTheme.typography.titleMedium.copy(fontSize = (MaterialTheme.typography.titleMedium.fontSize * scaleFactor))
-        val largeStyle = MaterialTheme.typography.headlineMedium.copy(fontSize = (MaterialTheme.typography.headlineMedium.fontSize * scaleFactor))
+        val largeStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = (MaterialTheme.typography.headlineSmall.fontSize * scaleFactor))
         val sectionHeaderStyle = MaterialTheme.typography.titleSmall.copy(
             fontSize = (MaterialTheme.typography.titleSmall.fontSize * scaleFactor),
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary
         )
-        val sectionTopPadding = (14.dp * scaleFactor).coerceIn(10.dp, 20.dp)
-        val sectionBottomPadding = (4.dp * scaleFactor).coerceIn(2.dp, 6.dp)
+        val sectionTopPadding = (4.dp * scaleFactor).coerceIn(3.dp, 12.dp)
+        val sectionBottomPadding = (8.dp * scaleFactor).coerceIn(6.dp, 12.dp)
+        val cardVerticalPadding = (8.dp * scaleFactor).coerceIn(6.dp, 12.dp)
+        val distributeEvenly = !cfg.isActive && !isFiring
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .widthIn(max = 600.dp)
+                .fillMaxWidth()
                 .verticalScroll(scroll)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+                .heightIn(min = screenHeight)
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = (8.dp * scaleFactor).coerceIn(6.dp, 16.dp)
+                ),
+            verticalArrangement = if (distributeEvenly) {
+                Arrangement.SpaceBetween
+            } else {
+                Arrangement.spacedBy(4.dp)
+            }
         ) {
             // Firing Status Card
             if (isFiring) {
@@ -230,6 +244,7 @@ fun HomeScreen(vm: AlarmViewModel) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = (64.dp * scaleFactor).coerceIn(60.dp, 84.dp))
                         .padding(horizontal = 16.dp, vertical = (10.dp * scaleFactor).coerceIn(8.dp, 16.dp)),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -261,7 +276,7 @@ fun HomeScreen(vm: AlarmViewModel) {
                                 focusManager.clearFocus()
                                 vm.startManualAloneTime()
                             },
-                            modifier = Modifier.height(44.dp * scaleFactor),
+                            modifier = Modifier.height((44.dp * scaleFactor).coerceIn(40.dp, 56.dp)),
                             contentPadding = PaddingValues(horizontal = (12.dp * scaleFactor).coerceIn(8.dp, 16.dp))
                         ) {
                             Text(stringResource(R.string.btn_alone_time), fontSize = bodyStyle.fontSize)
@@ -300,7 +315,7 @@ fun HomeScreen(vm: AlarmViewModel) {
                             } else {
                                 ButtonDefaults.filledTonalButtonColors()
                             },
-                            modifier = Modifier.height(44.dp * scaleFactor),
+                            modifier = Modifier.height((44.dp * scaleFactor).coerceIn(40.dp, 56.dp)),
                             contentPadding = PaddingValues(horizontal = (12.dp * scaleFactor).coerceIn(8.dp, 16.dp))
                         ) {
                             Text(if (cfg.isActive) stringResource(R.string.btn_stop) else stringResource(R.string.btn_start), fontSize = bodyStyle.fontSize)
@@ -373,8 +388,8 @@ fun HomeScreen(vm: AlarmViewModel) {
                         enabled = true,
                         headerStyle = sectionHeaderStyle,
                         largeStyle = largeStyle,
-                        bodyStyle = bodyStyle,
                         labelStyle = labelStyle,
+                        cardVerticalPadding = cardVerticalPadding,
                         topPadding = sectionTopPadding,
                         bottomPadding = sectionBottomPadding
                     )
@@ -387,9 +402,9 @@ fun HomeScreen(vm: AlarmViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
                     )
-                    TimeWindowSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
-                    IntervalRangeSection(minText, onMinTextChange, maxText, onMaxTextChange, commitFields, true, sectionHeaderStyle, largeStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
-                    RepeatDaysSection(cfg, vm, true, sectionHeaderStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
+                    TimeWindowSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
+                    IntervalRangeSection(minText, onMinTextChange, maxText, onMaxTextChange, commitFields, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
+                    RepeatDaysSection(cfg, vm, true, sectionHeaderStyle, labelStyle, scaleFactor, sectionTopPadding, sectionBottomPadding)
 
                     val effectiveMin = minText.toIntOrNull() ?: cfg.minIntervalMin
                     if (cfg.windowMinutes < effectiveMin) {
@@ -401,26 +416,26 @@ fun HomeScreen(vm: AlarmViewModel) {
                         )
                     }
                 }
+                Spacer(modifier = Modifier.height(16.dp))
             } else {
-                TimeWindowSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
-                TimeAloneSection(cfg, vm, adjText, onAdjTextChange, commitFields, true, sectionHeaderStyle, largeStyle, bodyStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
-                IntervalRangeSection(minText, onMinTextChange, maxText, onMaxTextChange, commitFields, true, sectionHeaderStyle, largeStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
+                TimeWindowSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, 0.dp, sectionBottomPadding)
+                TimeAloneSection(cfg, vm, adjText, onAdjTextChange, commitFields, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
+                IntervalRangeSection(minText, onMinTextChange, maxText, onMaxTextChange, commitFields, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
                 AlertsSection(cfg, vm, sectionHeaderStyle, bodyStyle, scaleFactor, sectionTopPadding, sectionBottomPadding)
-                AlmostDoneSection(cfg, vm, true, sectionHeaderStyle, largeStyle, sectionTopPadding, sectionBottomPadding)
-                RepeatDaysSection(cfg, vm, true, sectionHeaderStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
-
-                val effectiveMin = minText.toIntOrNull() ?: cfg.minIntervalMin
-                if (cfg.windowMinutes < effectiveMin) {
-                    Text(
-                        stringResource(R.string.warning_window_too_small),
-                        color = MaterialTheme.colorScheme.error,
-                        style = bodyStyle,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
+                AlmostDoneSection(cfg, vm, true, sectionHeaderStyle, largeStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    RepeatDaysSection(cfg, vm, true, sectionHeaderStyle, labelStyle, scaleFactor, sectionTopPadding, sectionBottomPadding)
+                    val effectiveMin = minText.toIntOrNull() ?: cfg.minIntervalMin
+                    if (cfg.windowMinutes < effectiveMin) {
+                        Text(
+                            stringResource(R.string.warning_window_too_small),
+                            color = MaterialTheme.colorScheme.error,
+                            style = bodyStyle,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
                 }
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -653,29 +668,34 @@ private fun TimeWindowSection(
     headerStyle: androidx.compose.ui.text.TextStyle,
     largeStyle: androidx.compose.ui.text.TextStyle,
     labelStyle: androidx.compose.ui.text.TextStyle,
+    cardVerticalPadding: androidx.compose.ui.unit.Dp,
     topPadding: androidx.compose.ui.unit.Dp,
     bottomPadding: androidx.compose.ui.unit.Dp
 ) {
-    Text(
-        stringResource(R.string.time_window),
-        style = headerStyle,
-        modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
-    )
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TimePickerCard(
-            label = stringResource(R.string.label_start),
-            hour = cfg.startHour, minute = cfg.startMinute,
-            enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
-            onPick = { h, m -> vm.updateConfig { copy(startHour = h, startMinute = m) } },
-            modifier = Modifier.weight(1f)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            stringResource(R.string.time_window),
+            style = headerStyle,
+            modifier = Modifier.padding(top = topPadding, bottom = bottomPadding + 2.dp)
         )
-        TimePickerCard(
-            label = stringResource(R.string.label_end),
-            hour = cfg.endHour, minute = cfg.endMinute,
-            enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
-            onPick = { h, m -> vm.updateConfig { copy(endHour = h, endMinute = m) } },
-            modifier = Modifier.weight(1f)
-        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TimePickerCard(
+                label = stringResource(R.string.label_start),
+                hour = cfg.startHour, minute = cfg.startMinute,
+                enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
+                verticalPadding = cardVerticalPadding,
+                onPick = { h, m -> vm.updateConfig { copy(startHour = h, startMinute = m) } },
+                modifier = Modifier.weight(1f)
+            )
+            TimePickerCard(
+                label = stringResource(R.string.label_end),
+                hour = cfg.endHour, minute = cfg.endMinute,
+                enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
+                verticalPadding = cardVerticalPadding,
+                onPick = { h, m -> vm.updateConfig { copy(endHour = h, endMinute = m) } },
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
@@ -689,94 +709,98 @@ private fun TimeAloneSection(
     enabled: Boolean,
     headerStyle: androidx.compose.ui.text.TextStyle,
     largeStyle: androidx.compose.ui.text.TextStyle,
-    bodyStyle: androidx.compose.ui.text.TextStyle,
     labelStyle: androidx.compose.ui.text.TextStyle,
+    cardVerticalPadding: androidx.compose.ui.unit.Dp,
     topPadding: androidx.compose.ui.unit.Dp,
     bottomPadding: androidx.compose.ui.unit.Dp
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = topPadding, bottom = bottomPadding),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.weight(1.5f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = topPadding, bottom = bottomPadding + 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                stringResource(R.string.label_time_alone),
-                style = headerStyle
-            )
-            val canTogglePrev = enabled &&
-                cfg.previousTimeAloneSeconds != null &&
-                cfg.previousTimeAloneSeconds != cfg.timeAloneSeconds
-            if (canTogglePrev) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    stringResource(R.string.label_time_alone),
+                    style = headerStyle
+                )
+                val canTogglePrev = enabled &&
+                    cfg.previousTimeAloneSeconds != null &&
+                    cfg.previousTimeAloneSeconds != cfg.timeAloneSeconds
+                if (canTogglePrev) {
+                    IconButton(
+                        onClick = { vm.togglePreviousTimeAlone() },
+                        modifier = Modifier.size(26.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (cfg.isTimeAloneReverted) {
+                                Icons.AutoMirrored.Filled.Redo
+                            } else {
+                                Icons.AutoMirrored.Filled.Undo
+                            },
+                            contentDescription = stringResource(
+                                if (cfg.isTimeAloneReverted) R.string.cd_redo_time_alone else R.string.cd_undo_time_alone
+                            ),
+                            modifier = Modifier.size(19.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
                 IconButton(
-                    onClick = { vm.togglePreviousTimeAlone() },
-                    modifier = Modifier.size(28.dp)
+                    onClick = { vm.toggleTimeAloneLocked() },
+                    enabled = enabled,
+                    modifier = Modifier.size(26.dp)
                 ) {
                     Icon(
-                        imageVector = if (cfg.isTimeAloneReverted) {
-                            Icons.AutoMirrored.Filled.Redo
+                        imageVector = if (cfg.isTimeAloneLocked) {
+                            Icons.Default.Lock
                         } else {
-                            Icons.AutoMirrored.Filled.Undo
+                            Icons.Default.LockOpen
                         },
                         contentDescription = stringResource(
-                            if (cfg.isTimeAloneReverted) R.string.cd_redo_time_alone else R.string.cd_undo_time_alone
+                            if (cfg.isTimeAloneLocked) R.string.cd_unlock_time_alone else R.string.cd_lock_time_alone
                         ),
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        modifier = Modifier.size(18.dp),
+                        tint = when {
+                            !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            cfg.isTimeAloneLocked -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        }
                     )
                 }
             }
-            IconButton(
-                onClick = { vm.toggleTimeAloneLocked() },
-                enabled = enabled,
-                modifier = Modifier.size(28.dp)
-            ) {
-                Icon(
-                    imageVector = if (cfg.isTimeAloneLocked) {
-                        Icons.Default.Lock
-                    } else {
-                        Icons.Default.LockOpen
-                    },
-                    contentDescription = stringResource(
-                        if (cfg.isTimeAloneLocked) R.string.cd_unlock_time_alone else R.string.cd_lock_time_alone
-                    ),
-                    modifier = Modifier.size(19.dp),
-                    tint = when {
-                        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        cfg.isTimeAloneLocked -> MaterialTheme.colorScheme.primary
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    }
-                )
-            }
+            Text(
+                stringResource(R.string.label_adjustment),
+                style = headerStyle,
+                modifier = Modifier.weight(1f)
+            )
         }
-        Text(
-            stringResource(R.string.label_adjustment),
-            style = headerStyle,
-            modifier = Modifier.weight(1f)
-        )
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        DurationPickerCard(
-            seconds = cfg.timeAloneSeconds, enabled = enabled, textStyle = largeStyle,
-            onPick = { vm.setTimeAloneSeconds(it) },
-            modifier = Modifier.weight(1.5f)
-        )
-        IntervalField(
-            label = "%", value = adjText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
-            onValueChange = onAdjTextChange,
-            onCommit = onCommit,
-            modifier = Modifier.weight(1f)
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            DurationPickerCard(
+                seconds = cfg.timeAloneSeconds, enabled = enabled, textStyle = largeStyle,
+                verticalPadding = cardVerticalPadding,
+                onPick = { vm.setTimeAloneSeconds(it) },
+                modifier = Modifier.weight(1f)
+            )
+            IntervalField(
+                label = "%", value = adjText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
+                verticalPadding = cardVerticalPadding,
+                onValueChange = onAdjTextChange,
+                onCommit = onCommit,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
@@ -790,51 +814,55 @@ private fun AlmostDoneAndAdjustmentSection(
     enabled: Boolean,
     headerStyle: androidx.compose.ui.text.TextStyle,
     largeStyle: androidx.compose.ui.text.TextStyle,
-    bodyStyle: androidx.compose.ui.text.TextStyle,
     labelStyle: androidx.compose.ui.text.TextStyle,
+    cardVerticalPadding: androidx.compose.ui.unit.Dp,
     topPadding: androidx.compose.ui.unit.Dp,
     bottomPadding: androidx.compose.ui.unit.Dp
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = topPadding, bottom = bottomPadding),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            stringResource(R.string.section_almost_done),
-            style = headerStyle,
-            modifier = Modifier.weight(1.5f)
-        )
-        Text(
-            stringResource(R.string.label_adjustment),
-            style = headerStyle,
-            modifier = Modifier.weight(1f)
-        )
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AlmostDonePickerCard(
-            seconds = cfg.almostDoneSeconds,
-            enabled = enabled,
-            textStyle = largeStyle,
-            onPick = { vm.updateConfig { copy(almostDoneSeconds = it) } },
-            modifier = Modifier.weight(1.5f)
-        )
-        IntervalField(
-            label = "%",
-            value = adjText,
-            enabled = enabled,
-            textStyle = largeStyle,
-            labelStyle = labelStyle,
-            onValueChange = onAdjTextChange,
-            onCommit = onCommit,
-            modifier = Modifier.weight(1f)
-        )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = topPadding, bottom = bottomPadding + 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                stringResource(R.string.section_almost_done),
+                style = headerStyle,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                stringResource(R.string.label_adjustment),
+                style = headerStyle,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AlmostDonePickerCard(
+                seconds = cfg.almostDoneSeconds,
+                enabled = enabled,
+                textStyle = largeStyle,
+                verticalPadding = cardVerticalPadding,
+                onPick = { vm.updateConfig { copy(almostDoneSeconds = it) } },
+                modifier = Modifier.weight(1f)
+            )
+            IntervalField(
+                label = "%",
+                value = adjText,
+                enabled = enabled,
+                textStyle = largeStyle,
+                labelStyle = labelStyle,
+                verticalPadding = cardVerticalPadding,
+                onValueChange = onAdjTextChange,
+                onCommit = onCommit,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
@@ -849,27 +877,32 @@ private fun IntervalRangeSection(
     headerStyle: androidx.compose.ui.text.TextStyle,
     largeStyle: androidx.compose.ui.text.TextStyle,
     labelStyle: androidx.compose.ui.text.TextStyle,
+    cardVerticalPadding: androidx.compose.ui.unit.Dp,
     topPadding: androidx.compose.ui.unit.Dp,
     bottomPadding: androidx.compose.ui.unit.Dp
 ) {
-    Text(
-        stringResource(R.string.interval_range),
-        style = headerStyle,
-        modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
-    )
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        IntervalField(
-            label = "Min Int", value = minText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
-            onValueChange = onMinTextChange,
-            onCommit = onCommit,
-            modifier = Modifier.weight(1f)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            stringResource(R.string.interval_range),
+            style = headerStyle,
+            modifier = Modifier.padding(top = topPadding, bottom = bottomPadding + 2.dp)
         )
-        IntervalField(
-            label = "Max Int", value = maxText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
-            onValueChange = onMaxTextChange,
-            onCommit = onCommit,
-            modifier = Modifier.weight(1f)
-        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IntervalField(
+                label = "Min Int", value = minText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
+                verticalPadding = cardVerticalPadding,
+                onValueChange = onMinTextChange,
+                onCommit = onCommit,
+                modifier = Modifier.weight(1f)
+            )
+            IntervalField(
+                label = "Max Int", value = maxText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
+                verticalPadding = cardVerticalPadding,
+                onValueChange = onMaxTextChange,
+                onCommit = onCommit,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
@@ -883,36 +916,38 @@ private fun AlertsSection(
     topPadding: androidx.compose.ui.unit.Dp,
     bottomPadding: androidx.compose.ui.unit.Dp
 ) {
-    Text(
-        stringResource(R.string.section_alerts),
-        style = headerStyle,
-        modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
-    )
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = (4.dp * scaleFactor).coerceIn(2.dp, 8.dp)),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            ToggleRow(
-                label = stringResource(R.string.alert_sound),
-                checked = cfg.soundEnabled,
-                durationSeconds = cfg.soundDurationSeconds,
-                textStyle = bodyStyle,
-                scale = scaleFactor,
-                onDurationPick = { vm.updateConfig { copy(soundDurationSeconds = it) } },
-                onToggle = { vm.updateConfig { copy(soundEnabled = it) } }
-            )
-            ToggleRow(
-                label = stringResource(R.string.alert_vibration),
-                checked = cfg.vibrationEnabled,
-                durationSeconds = cfg.vibrationDurationSeconds,
-                textStyle = bodyStyle,
-                scale = scaleFactor,
-                onDurationPick = { vm.updateConfig { copy(vibrationDurationSeconds = it) } },
-                onToggle = { vm.updateConfig { copy(vibrationEnabled = it) } }
-            )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            stringResource(R.string.section_alerts),
+            style = headerStyle,
+            modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
+        )
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = (4.dp * scaleFactor).coerceIn(3.dp, 8.dp)),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                ToggleRow(
+                    label = stringResource(R.string.alert_sound),
+                    checked = cfg.soundEnabled,
+                    durationSeconds = cfg.soundDurationSeconds,
+                    textStyle = bodyStyle,
+                    scale = scaleFactor,
+                    onDurationPick = { vm.updateConfig { copy(soundDurationSeconds = it) } },
+                    onToggle = { vm.updateConfig { copy(soundEnabled = it) } }
+                )
+                ToggleRow(
+                    label = stringResource(R.string.alert_vibration),
+                    checked = cfg.vibrationEnabled,
+                    durationSeconds = cfg.vibrationDurationSeconds,
+                    textStyle = bodyStyle,
+                    scale = scaleFactor,
+                    onDurationPick = { vm.updateConfig { copy(vibrationDurationSeconds = it) } },
+                    onToggle = { vm.updateConfig { copy(vibrationEnabled = it) } }
+                )
+            }
         }
     }
 }
@@ -924,20 +959,24 @@ private fun AlmostDoneSection(
     enabled: Boolean,
     headerStyle: androidx.compose.ui.text.TextStyle,
     largeStyle: androidx.compose.ui.text.TextStyle,
+    cardVerticalPadding: androidx.compose.ui.unit.Dp,
     topPadding: androidx.compose.ui.unit.Dp,
     bottomPadding: androidx.compose.ui.unit.Dp
 ) {
-    Text(
-        stringResource(R.string.section_almost_done),
-        style = headerStyle,
-        modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
-    )
-    AlmostDonePickerCard(
-        seconds = cfg.almostDoneSeconds,
-        enabled = enabled,
-        textStyle = largeStyle,
-        onPick = { vm.updateConfig { copy(almostDoneSeconds = it) } }
-    )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            stringResource(R.string.section_almost_done),
+            style = headerStyle,
+            modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
+        )
+        AlmostDonePickerCard(
+            seconds = cfg.almostDoneSeconds,
+            enabled = enabled,
+            textStyle = largeStyle,
+            verticalPadding = cardVerticalPadding,
+            onPick = { vm.updateConfig { copy(almostDoneSeconds = it) } }
+        )
+    }
 }
 
 @Composable
@@ -947,35 +986,40 @@ private fun RepeatDaysSection(
     enabled: Boolean,
     headerStyle: androidx.compose.ui.text.TextStyle,
     labelStyle: androidx.compose.ui.text.TextStyle,
+    scaleFactor: Float,
     topPadding: androidx.compose.ui.unit.Dp,
     bottomPadding: androidx.compose.ui.unit.Dp
 ) {
-    Text(
-        stringResource(R.string.section_repeat),
-        style = headerStyle,
-        modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
-    )
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        for (dow in DayOfWeek.entries) {
-            val selected = cfg.repeatDays.contains(dow.value)
-            FilterChip(
-                selected = selected, enabled = enabled,
-                onClick = {
-                    val newDays = if (selected) cfg.repeatDays - dow.value else cfg.repeatDays + dow.value
-                    vm.updateConfig { copy(repeatDays = newDays) }
-                },
-                label = { Text(dow.getDisplayName(TextStyle.NARROW, Locale.getDefault()), fontSize = labelStyle.fontSize) },
-                modifier = Modifier.weight(1f),
-                shape = MaterialTheme.shapes.extraSmall
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            stringResource(R.string.section_repeat),
+            style = headerStyle,
+            modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (dow in DayOfWeek.entries) {
+                val selected = cfg.repeatDays.contains(dow.value)
+                FilterChip(
+                    selected = selected, enabled = enabled,
+                    onClick = {
+                        val newDays = if (selected) cfg.repeatDays - dow.value else cfg.repeatDays + dow.value
+                        vm.updateConfig { copy(repeatDays = newDays) }
+                    },
+                    label = { Text(dow.getDisplayName(TextStyle.NARROW, Locale.getDefault()), fontSize = labelStyle.fontSize) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height((36.dp * scaleFactor).coerceIn(32.dp, 44.dp)),
+                    shape = MaterialTheme.shapes.extraSmall
+                )
+            }
+        }
+        if (cfg.repeatDays.isEmpty()) {
+            Text(
+                stringResource(R.string.repeat_hint),
+                style = labelStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                modifier = Modifier.padding(top = 2.dp)
             )
         }
-    }
-    if (cfg.repeatDays.isEmpty()) {
-        Text(
-            stringResource(R.string.repeat_hint),
-            style = labelStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-            modifier = Modifier.padding(top = 4.dp)
-        )
     }
 }
 
@@ -996,7 +1040,9 @@ private fun ToggleRow(
     val s = durationSeconds % 60
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height((34.dp * scale).coerceIn(32.dp, 46.dp)),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1070,6 +1116,7 @@ private fun ToggleRow(
 @Composable
 private fun DurationPickerCard(
     seconds: Long, enabled: Boolean, textStyle: androidx.compose.ui.text.TextStyle,
+    verticalPadding: androidx.compose.ui.unit.Dp = 8.dp,
     onPick: (Long) -> Unit, modifier: Modifier = Modifier
 ) {
     var showDialog by remember { mutableStateOf(false) }
@@ -1081,7 +1128,7 @@ private fun DurationPickerCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 10.dp),
+                .padding(vertical = verticalPadding),
             contentAlignment = Alignment.Center
         ) {
             Text("%02d:%02d:%02d".format(h, m, s), style = textStyle)
@@ -1163,6 +1210,7 @@ private fun AlmostDonePickerCard(
     seconds: Long,
     enabled: Boolean,
     textStyle: androidx.compose.ui.text.TextStyle,
+    verticalPadding: androidx.compose.ui.unit.Dp = 8.dp,
     onPick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1174,7 +1222,7 @@ private fun AlmostDonePickerCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 10.dp),
+                .padding(vertical = verticalPadding),
             contentAlignment = Alignment.Center
         ) {
             val display = if (seconds == 0L) {
@@ -1242,6 +1290,7 @@ private fun AlmostDonePickerCard(
 private fun TimePickerCard(
     label: String, hour: Int, minute: Int, enabled: Boolean,
     textStyle: androidx.compose.ui.text.TextStyle, labelStyle: androidx.compose.ui.text.TextStyle,
+    verticalPadding: androidx.compose.ui.unit.Dp = 8.dp,
     onPick: (Int, Int) -> Unit, modifier: Modifier = Modifier
 ) {
     var showDialog by remember { mutableStateOf(false) }
@@ -1279,7 +1328,7 @@ private fun TimePickerCard(
             interactionSource = interactionSource,
             label = { Text(label, style = labelStyle) },
             colors = colors,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = verticalPadding),
             container = {
                 OutlinedTextFieldDefaults.Container(
                     enabled = enabled,
@@ -1319,6 +1368,7 @@ private fun IntervalField(
     enabled: Boolean,
     textStyle: androidx.compose.ui.text.TextStyle,
     labelStyle: androidx.compose.ui.text.TextStyle,
+    verticalPadding: androidx.compose.ui.unit.Dp = 8.dp,
     onValueChange: (String) -> Unit,
     onCommit: () -> Unit,
     modifier: Modifier = Modifier
@@ -1378,7 +1428,7 @@ private fun IntervalField(
                 interactionSource = interactionSource,
                 label = { Text(label, style = labelStyle) },
                 colors = colors,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = verticalPadding),
                 container = {
                     OutlinedTextFieldDefaults.Container(
                         enabled = enabled,
