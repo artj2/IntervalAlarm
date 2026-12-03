@@ -326,9 +326,15 @@ fun HomeScreen(vm: AlarmViewModel) {
                     topPadding = sectionTopPadding, bottomPadding = sectionBottomPadding
                 )
 
-                // View Settings / Hide Settings toggle button
+                // Edit Settings / Hide Settings toggle button
                 OutlinedButton(
-                    onClick = { showSettings = !showSettings },
+                    onClick = {
+                        if (showSettings) {
+                            commitFields()
+                            focusManager.clearFocus()
+                        }
+                        showSettings = !showSettings
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = sectionTopPadding, bottom = sectionBottomPadding)
@@ -346,11 +352,36 @@ fun HomeScreen(vm: AlarmViewModel) {
                 }
 
                 if (showSettings) {
-                    TimeWindowSection(cfg, vm, false, sectionHeaderStyle, largeStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
-                    TimeAloneSection(cfg, vm, adjText, onAdjTextChange, commitFields, false, sectionHeaderStyle, largeStyle, bodyStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
-                    IntervalRangeSection(minText, onMinTextChange, maxText, onMaxTextChange, commitFields, false, sectionHeaderStyle, bodyStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
-                    AlmostDoneSection(cfg, vm, false, sectionHeaderStyle, largeStyle, sectionTopPadding, sectionBottomPadding)
-                    RepeatDaysSection(cfg, vm, false, sectionHeaderStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
+                    Text(
+                        text = stringResource(R.string.settings_applies_next_alone_time),
+                        style = labelStyle.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
+                    )
+                    AdjustmentSection(adjText, onAdjTextChange, commitFields, true, sectionHeaderStyle, bodyStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
+                    AlmostDoneSection(cfg, vm, true, sectionHeaderStyle, largeStyle, sectionTopPadding, sectionBottomPadding)
+
+                    HorizontalDivider(modifier = Modifier.padding(top = sectionTopPadding + 4.dp, bottom = 4.dp))
+
+                    Text(
+                        text = stringResource(R.string.settings_applies_after_alone_time),
+                        style = labelStyle.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
+                    )
+                    TimeWindowSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
+                    IntervalRangeSection(minText, onMinTextChange, maxText, onMaxTextChange, commitFields, true, sectionHeaderStyle, bodyStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
+                    RepeatDaysSection(cfg, vm, true, sectionHeaderStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
+
+                    val effectiveMin = minText.toIntOrNull() ?: cfg.minIntervalMin
+                    if (cfg.windowMinutes < effectiveMin) {
+                        Text(
+                            stringResource(R.string.warning_window_too_small),
+                            color = MaterialTheme.colorScheme.error,
+                            style = bodyStyle,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
                 }
             } else {
                 TimeWindowSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, sectionTopPadding, sectionBottomPadding)
@@ -394,13 +425,13 @@ private fun NextAloneTimeSection(
 ) {
     val ctx = LocalContext.current
     var showDurationDialog by remember { mutableStateOf(false) }
-    val hasScheduledTrigger = cfg.nextTriggerMillis != null && cfg.nextTriggerMillis > 0L
     val display = remember(cfg.nextTriggerMillis, nowMillis) {
         AlarmScheduler.getNextTriggerDisplay(ctx, cfg.nextTriggerMillis, nowMillis)
     }
     val canStartForToday = remember(
         cfg.repeatDays,
         cfg.overrideTodayDate,
+        cfg.nextTriggerMillis,
         cfg.startHour,
         cfg.startMinute,
         cfg.endHour,
@@ -414,7 +445,13 @@ private fun NextAloneTimeSection(
             val zone = java.time.ZoneId.systemDefault()
             val now = java.time.Instant.ofEpochMilli(nowMillis).atZone(zone)
             val today = now.toLocalDate()
-            if (cfg.repeatDays.contains(today.dayOfWeek.value) || cfg.overrideTodayDate == today.toString()) {
+            val alreadyScheduledToday = cfg.nextTriggerMillis?.takeIf { it > 0L }?.let { triggerMs ->
+                java.time.Instant.ofEpochMilli(triggerMs).atZone(zone).toLocalDate() == today
+            } ?: false
+            if (cfg.repeatDays.contains(today.dayOfWeek.value) ||
+                cfg.overrideTodayDate == today.toString() ||
+                alreadyScheduledToday
+            ) {
                 false
             } else {
                 val todayStart = today.atTime(cfg.startHour, cfg.startMinute).atZone(zone)
@@ -466,79 +503,47 @@ private fun NextAloneTimeSection(
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                 )
             }
-            if (hasScheduledTrigger) {
-                Spacer(modifier = Modifier.height(8.dp * scaleFactor))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+            Spacer(modifier = Modifier.height(8.dp * scaleFactor))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Surface(
+                    onClick = { showDurationDialog = true },
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f)
                 ) {
+                    Row(
+                        modifier = Modifier.padding(
+                            horizontal = (12.dp * scaleFactor).coerceIn(10.dp, 16.dp),
+                            vertical = (6.dp * scaleFactor).coerceIn(4.dp, 8.dp)
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.next_alone_duration,
+                                fmtCompactDuration(cfg.timeAloneSeconds)
+                            ),
+                            style = bodyStyle.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = stringResource(R.string.label_time_alone),
+                            modifier = Modifier.size((15.dp * scaleFactor).coerceIn(13.dp, 18.dp)),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        )
+                    }
+                }
+                val canTogglePrev = cfg.previousTimeAloneSeconds != null &&
+                    cfg.previousTimeAloneSeconds != cfg.timeAloneSeconds
+                if (canTogglePrev) {
                     Surface(
-                        onClick = { showDurationDialog = true },
+                        onClick = onTogglePreviousTimeAlone,
                         shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(
-                                horizontal = (12.dp * scaleFactor).coerceIn(10.dp, 16.dp),
-                                vertical = (6.dp * scaleFactor).coerceIn(4.dp, 8.dp)
-                            ),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.next_alone_duration,
-                                    fmtCompactDuration(cfg.timeAloneSeconds)
-                                ),
-                                style = bodyStyle.copy(fontWeight = FontWeight.Medium),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = stringResource(R.string.label_time_alone),
-                                modifier = Modifier.size((15.dp * scaleFactor).coerceIn(13.dp, 18.dp)),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                            )
-                        }
-                    }
-                    val canTogglePrev = cfg.previousTimeAloneSeconds != null &&
-                        cfg.previousTimeAloneSeconds != cfg.timeAloneSeconds
-                    if (canTogglePrev) {
-                        Surface(
-                            onClick = onTogglePreviousTimeAlone,
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f)
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(
-                                    horizontal = (8.dp * scaleFactor).coerceIn(6.dp, 12.dp),
-                                    vertical = (6.dp * scaleFactor).coerceIn(4.dp, 8.dp)
-                                ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = if (cfg.isTimeAloneReverted) {
-                                        Icons.AutoMirrored.Filled.Redo
-                                    } else {
-                                        Icons.AutoMirrored.Filled.Undo
-                                    },
-                                    contentDescription = stringResource(
-                                        if (cfg.isTimeAloneReverted) R.string.cd_redo_time_alone else R.string.cd_undo_time_alone
-                                    ),
-                                    modifier = Modifier.size((18.dp * scaleFactor).coerceIn(16.dp, 22.dp)),
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        }
-                    }
-                    Surface(
-                        onClick = onToggleTimeAloneLocked,
-                        shape = MaterialTheme.shapes.small,
-                        color = if (cfg.isTimeAloneLocked) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f)
-                        }
                     ) {
                         Box(
                             modifier = Modifier.padding(
@@ -548,22 +553,52 @@ private fun NextAloneTimeSection(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = if (cfg.isTimeAloneLocked) {
-                                    Icons.Default.Lock
+                                imageVector = if (cfg.isTimeAloneReverted) {
+                                    Icons.AutoMirrored.Filled.Redo
                                 } else {
-                                    Icons.Default.LockOpen
+                                    Icons.AutoMirrored.Filled.Undo
                                 },
                                 contentDescription = stringResource(
-                                    if (cfg.isTimeAloneLocked) R.string.cd_unlock_time_alone else R.string.cd_lock_time_alone
+                                    if (cfg.isTimeAloneReverted) R.string.cd_redo_time_alone else R.string.cd_undo_time_alone
                                 ),
                                 modifier = Modifier.size((18.dp * scaleFactor).coerceIn(16.dp, 22.dp)),
-                                tint = if (cfg.isTimeAloneLocked) {
-                                    MaterialTheme.colorScheme.onPrimary
-                                } else {
-                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                                }
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
+                    }
+                }
+                Surface(
+                    onClick = onToggleTimeAloneLocked,
+                    shape = MaterialTheme.shapes.small,
+                    color = if (cfg.isTimeAloneLocked) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f)
+                    }
+                ) {
+                    Box(
+                        modifier = Modifier.padding(
+                            horizontal = (8.dp * scaleFactor).coerceIn(6.dp, 12.dp),
+                            vertical = (6.dp * scaleFactor).coerceIn(4.dp, 8.dp)
+                        ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (cfg.isTimeAloneLocked) {
+                                Icons.Default.Lock
+                            } else {
+                                Icons.Default.LockOpen
+                            },
+                            contentDescription = stringResource(
+                                if (cfg.isTimeAloneLocked) R.string.cd_unlock_time_alone else R.string.cd_lock_time_alone
+                            ),
+                            modifier = Modifier.size((18.dp * scaleFactor).coerceIn(16.dp, 22.dp)),
+                            tint = if (cfg.isTimeAloneLocked) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                            }
+                        )
                     }
                 }
             }
@@ -725,6 +760,35 @@ private fun TimeAloneSection(
             modifier = Modifier.weight(1f)
         )
     }
+}
+
+@Composable
+private fun AdjustmentSection(
+    adjText: String,
+    onAdjTextChange: (String) -> Unit,
+    onCommit: () -> Unit,
+    enabled: Boolean,
+    headerStyle: androidx.compose.ui.text.TextStyle,
+    bodyStyle: androidx.compose.ui.text.TextStyle,
+    labelStyle: androidx.compose.ui.text.TextStyle,
+    topPadding: androidx.compose.ui.unit.Dp,
+    bottomPadding: androidx.compose.ui.unit.Dp
+) {
+    Text(
+        stringResource(R.string.label_adjustment),
+        style = headerStyle,
+        modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
+    )
+    IntervalField(
+        label = "%",
+        value = adjText,
+        enabled = enabled,
+        textStyle = bodyStyle,
+        labelStyle = labelStyle,
+        onValueChange = onAdjTextChange,
+        onCommit = onCommit,
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @Composable
