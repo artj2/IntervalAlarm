@@ -68,7 +68,7 @@
     <string name="cd_redo_time_alone">Restore current Time Alone</string>
     <string name="cd_lock_time_alone">Lock Time Alone duration</string>
     <string name="cd_unlock_time_alone">Unlock Time Alone duration</string>
-    <string name="label_adjustment">Adjustment (%)</string>
+    <string name="label_adjustment">Adjustment</string>
     <string name="section_almost_done">Almost Done Alert</string>
     <string name="notif_almost_done_text">Almost Done</string>
     <string name="label_off">Off</string>
