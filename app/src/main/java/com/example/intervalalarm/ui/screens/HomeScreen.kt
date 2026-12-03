@@ -244,7 +244,8 @@ fun HomeScreen(vm: AlarmViewModel) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = (8.dp * scaleFactor).coerceIn(6.dp, 14.dp)),
+                        .heightIn(min = (64.dp * scaleFactor).coerceIn(60.dp, 84.dp))
+                        .padding(horizontal = 16.dp, vertical = (10.dp * scaleFactor).coerceIn(8.dp, 16.dp)),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -275,7 +276,7 @@ fun HomeScreen(vm: AlarmViewModel) {
                                 focusManager.clearFocus()
                                 vm.startManualAloneTime()
                             },
-                            modifier = Modifier.height((40.dp * scaleFactor).coerceIn(36.dp, 52.dp)),
+                            modifier = Modifier.height((44.dp * scaleFactor).coerceIn(40.dp, 56.dp)),
                             contentPadding = PaddingValues(horizontal = (12.dp * scaleFactor).coerceIn(8.dp, 16.dp))
                         ) {
                             Text(stringResource(R.string.btn_alone_time), fontSize = bodyStyle.fontSize)
@@ -314,7 +315,7 @@ fun HomeScreen(vm: AlarmViewModel) {
                             } else {
                                 ButtonDefaults.filledTonalButtonColors()
                             },
-                            modifier = Modifier.height((40.dp * scaleFactor).coerceIn(36.dp, 52.dp)),
+                            modifier = Modifier.height((44.dp * scaleFactor).coerceIn(40.dp, 56.dp)),
                             contentPadding = PaddingValues(horizontal = (12.dp * scaleFactor).coerceIn(8.dp, 16.dp))
                         ) {
                             Text(if (cfg.isActive) stringResource(R.string.btn_stop) else stringResource(R.string.btn_start), fontSize = bodyStyle.fontSize)
@@ -417,7 +418,7 @@ fun HomeScreen(vm: AlarmViewModel) {
                 }
                 Spacer(modifier = Modifier.height(16.dp))
             } else {
-                TimeWindowSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
+                TimeWindowSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, 0.dp, sectionBottomPadding)
                 TimeAloneSection(cfg, vm, adjText, onAdjTextChange, commitFields, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
                 IntervalRangeSection(minText, onMinTextChange, maxText, onMaxTextChange, commitFields, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
                 AlertsSection(cfg, vm, sectionHeaderStyle, bodyStyle, scaleFactor, sectionTopPadding, sectionBottomPadding)
