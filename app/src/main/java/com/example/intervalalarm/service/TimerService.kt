@@ -367,8 +367,8 @@ class TimerService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = if (isSuccess) getString(R.string.msg_congrats) else "Time Alone Failed"
-        val text = if (isSuccess) getString(R.string.btn_success) else "The session has ended."
+        val title = if (isSuccess) getString(R.string.msg_congrats) else getString(R.string.notif_timer_failed_title)
+        val text = if (isSuccess) getString(R.string.btn_success) else getString(R.string.notif_timer_failed_text)
 
         val notif = NotificationCompat.Builder(this, IntervalAlarmApp.CHANNEL_TIMER_ALERTS)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)

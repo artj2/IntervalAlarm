@@ -59,7 +59,7 @@ class IntervalAlarmApp : Application() {
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_TIMER_ALERTS,
-                "Timer Alerts",
+                getString(R.string.channel_timer_alerts_name),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 setSound(null, null)

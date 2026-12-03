@@ -204,11 +204,15 @@ private fun HistoryItem(entry: AlarmHistoryEntry) {
     }
 
     val statusDetails = when (entry.status) {
-        "DISMISSED" -> "Dismissed"
+        "DISMISSED" -> stringResource(R.string.history_status_dismissed)
         "INTERRUPTED" -> stringResource(R.string.history_status_interrupted)
-        "SUCCESS" -> "Success — ${fmtSeconds(entry.initialTimeAloneSeconds)}"
-        "FAILED" -> "Failed — ${fmtSeconds(entry.elapsedTimeSeconds)} of ${fmtSeconds(entry.initialTimeAloneSeconds)}"
-        else -> "Fired"
+        "SUCCESS" -> stringResource(R.string.history_status_success, fmtSeconds(entry.initialTimeAloneSeconds))
+        "FAILED" -> stringResource(
+            R.string.history_status_failed,
+            fmtSeconds(entry.elapsedTimeSeconds),
+            fmtSeconds(entry.initialTimeAloneSeconds)
+        )
+        else -> stringResource(R.string.history_status_fired)
     }
 
     Card(
