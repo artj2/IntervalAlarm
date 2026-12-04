@@ -182,10 +182,12 @@ class TimerService : Service() {
                 _remainingSeconds.value = 0L
                 updateNotification(0L)
                 if (session.decisionEndEpochMillis == 0L) {
+                    acquireWakeLock(10L)
                     startDecisionPhase(durationMs = 10_000L, triggerAlert = true, token = token)
                 } else {
                     val decisionRemMs = session.decisionEndEpochMillis - now
                     if (decisionRemMs > 0L) {
+                        acquireWakeLock(((decisionRemMs + 999L) / 1000L).coerceAtLeast(1L))
                         startDecisionPhase(durationMs = decisionRemMs, triggerAlert = false, token = token)
                     } else {
                         finalActionSuccess()
