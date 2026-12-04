@@ -171,7 +171,7 @@ fun TimeAloneKeypadDialog(
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         val updated = (rawTotalSeconds + deltaSeconds).coerceIn(1L, 14400L)
         digits = secondsToHhMmSsDigits(updated)
-        isFreshInput = true
+        isFreshInput = false
     }
 
     val activeColor = MaterialTheme.colorScheme.primary
@@ -588,7 +588,7 @@ private fun CircularRangeDial(
                     var initialEnd = 0
 
                     fun minutesToPoint(min: Int, center: Offset, radius: Float): Offset {
-                        val rad = ((min / 1440.0) * 2.0 * PI) - (PI / 2.0)
+                        val rad = ((min / 1440.0) * 2.0 * PI) + (PI / 2.0)
                         return Offset(
                             x = center.x + (radius * cos(rad)).toFloat(),
                             y = center.y + (radius * sin(rad)).toFloat()
@@ -596,7 +596,7 @@ private fun CircularRangeDial(
                     }
 
                     fun pointToMinutes(pos: Offset, center: Offset): Int {
-                        var deg = Math.toDegrees(atan2((pos.y - center.y).toDouble(), (pos.x - center.x).toDouble())).toFloat() + 90f
+                        var deg = Math.toDegrees(atan2((pos.y - center.y).toDouble(), (pos.x - center.x).toDouble())).toFloat() - 90f
                         if (deg < 0f) deg += 360f
                         return ((deg / 360f) * 1440f).roundToInt().coerceIn(0, 1439)
                     }
@@ -694,9 +694,9 @@ private fun CircularRangeDial(
                 style = Stroke(width = trackStrokePx)
             )
 
-            // 24 hour tick marks inside track
+            // 24 hour tick marks inside track (00 bottom, 06 left, 12 top, 18 right)
             for (h in 0 until 24) {
-                val rad = Math.toRadians(h * 15.0 - 90.0)
+                val rad = Math.toRadians(h * 15.0 + 90.0)
                 val isMajor = h % 6 == 0
                 val outerR = radius - trackStrokePx / 2f - 4.dp.toPx()
                 val innerR = outerR - (if (isMajor) 7.dp.toPx() else 4.dp.toPx())
@@ -715,11 +715,11 @@ private fun CircularRangeDial(
                 )
             }
 
-            // Cardinal labels (00, 06, 12, 18) outside ring
+            // Cardinal labels (00 bottom, 06 left, 12 top, 18 right) outside ring
             val cardinals = listOf(0 to "00", 6 to "06", 12 to "12", 18 to "18")
             val labelRingR = radius + trackStrokePx / 2f + 11.dp.toPx()
             for ((hourMark, text) in cardinals) {
-                val rad = Math.toRadians(hourMark * 15.0 - 90.0)
+                val rad = Math.toRadians(hourMark * 15.0 + 90.0)
                 val measured = textMeasurer.measure(text, style = labelStyle)
                 val lx = center.x + (labelRingR * cos(rad)).toFloat() - measured.size.width / 2f
                 val ly = center.y + (labelRingR * sin(rad)).toFloat() - measured.size.height / 2f
@@ -727,7 +727,7 @@ private fun CircularRangeDial(
             }
 
             // Active shaded arc
-            val startAngle = (startMin / 1440f) * 360f - 90f
+            val startAngle = (startMin / 1440f) * 360f + 90f
             val sweepAngle = (((endMin - startMin).coerceAtLeast(1)) / 1440f) * 360f
             drawArc(
                 color = arcColor,
@@ -816,6 +816,7 @@ fun AdjustmentPickerDialog(
     }
 
     fun commitTyped() {
+        if (!isTyping) return
         val parsed = draftText.toIntOrNull()
         if (parsed != null) {
             value = parsed.coerceIn(1, 100)
@@ -1408,11 +1409,11 @@ fun DurationPresetDialog(
     var digits by remember { mutableStateOf(secondsToMmSsDigits(currentSeconds)) }
     var isFreshInput by remember { mutableStateOf(true) }
 
-    fun setSecondsDirect(newVal: Long) {
+    fun setSecondsDirect(newVal: Long, freshInput: Boolean = true) {
         val clamped = newVal.coerceIn(minAllowed, 3600L)
         currentSeconds = clamped
         digits = secondsToMmSsDigits(clamped)
-        isFreshInput = true
+        isFreshInput = freshInput
     }
 
     fun appendDigits(input: String) {
@@ -1609,7 +1610,7 @@ fun DurationPresetDialog(
                             tonal = true,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                setSecondsDirect(currentSeconds + delta)
+                                setSecondsDirect(currentSeconds + delta, freshInput = false)
                             },
                             modifier = Modifier.weight(1f)
                         )
