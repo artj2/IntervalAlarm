@@ -1,10 +1,13 @@
 package com.example.intervalalarm.ui.screens
 
 import android.content.Intent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Edit
@@ -323,8 +326,17 @@ fun HomeScreen(vm: AlarmViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
                     )
-                    TimeWindowSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
-                    IntervalRangeSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
+                    ScheduleSection(
+                        cfg = cfg,
+                        vm = vm,
+                        enabled = true,
+                        headerStyle = sectionHeaderStyle,
+                        valueStyle = titleStyle,
+                        labelStyle = labelStyle,
+                        scaleFactor = scaleFactor,
+                        topPadding = sectionTopPadding,
+                        bottomPadding = sectionBottomPadding
+                    )
                     RepeatDaysSection(cfg, vm, true, sectionHeaderStyle, labelStyle, scaleFactor, sectionTopPadding, sectionBottomPadding)
 
                     if (cfg.windowMinutes < cfg.minIntervalMin) {
@@ -338,9 +350,18 @@ fun HomeScreen(vm: AlarmViewModel) {
                 }
                 Spacer(modifier = Modifier.height(16.dp))
             } else {
-                TimeWindowSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, 0.dp, sectionBottomPadding)
+                ScheduleSection(
+                    cfg = cfg,
+                    vm = vm,
+                    enabled = true,
+                    headerStyle = sectionHeaderStyle,
+                    valueStyle = titleStyle,
+                    labelStyle = labelStyle,
+                    scaleFactor = scaleFactor,
+                    topPadding = 0.dp,
+                    bottomPadding = sectionBottomPadding
+                )
                 TimeAloneSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
-                IntervalRangeSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
                 AlertsSection(cfg, vm, sectionHeaderStyle, bodyStyle, scaleFactor, sectionTopPadding, sectionBottomPadding)
                 AlmostDoneSection(cfg, vm, true, sectionHeaderStyle, largeStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -580,56 +601,87 @@ private fun NextAloneTimeSection(
 }
 
 @Composable
-private fun TimeWindowSection(
+private fun ScheduleSection(
     cfg: com.example.intervalalarm.model.AlarmConfig,
     vm: AlarmViewModel,
     enabled: Boolean,
     headerStyle: androidx.compose.ui.text.TextStyle,
-    largeStyle: androidx.compose.ui.text.TextStyle,
+    valueStyle: androidx.compose.ui.text.TextStyle,
     labelStyle: androidx.compose.ui.text.TextStyle,
-    cardVerticalPadding: androidx.compose.ui.unit.Dp,
+    scaleFactor: Float,
     topPadding: androidx.compose.ui.unit.Dp,
     bottomPadding: androidx.compose.ui.unit.Dp
 ) {
-    var showRangeDialog by remember { mutableStateOf(false) }
+    var showTimeWindowDialog by remember { mutableStateOf(false) }
+    var showIntervalDialog by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            stringResource(R.string.time_window),
-            style = headerStyle,
-            modifier = Modifier.padding(top = topPadding, bottom = bottomPadding + 2.dp)
-        )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedDisplayCard(
-                label = stringResource(R.string.label_start),
-                value = fmtTime(cfg.startHour, cfg.startMinute),
-                enabled = enabled,
-                textStyle = largeStyle,
-                labelStyle = labelStyle,
-                verticalPadding = cardVerticalPadding,
-                onClick = { showRangeDialog = true },
-                modifier = Modifier.weight(1f)
-            )
-            OutlinedDisplayCard(
-                label = stringResource(R.string.label_end),
-                value = fmtTime(cfg.endHour, cfg.endMinute),
-                enabled = enabled,
-                textStyle = largeStyle,
-                labelStyle = labelStyle,
-                verticalPadding = cardVerticalPadding,
-                onClick = { showRangeDialog = true },
-                modifier = Modifier.weight(1f)
-            )
+    val windowMinutes = cfg.windowMinutes
+    val windowValue = "${fmtTime(cfg.startHour, cfg.startMinute)} – ${fmtTime(cfg.endHour, cfg.endMinute)}"
+    val windowPill = fmtWindowMinutes(windowMinutes)
+
+    val intervalValue = if (cfg.minIntervalMin == cfg.maxIntervalMin) {
+        "${cfg.minIntervalMin}m"
+    } else {
+        "${cfg.minIntervalMin}m – ${cfg.maxIntervalMin}m"
+    }
+    val intervalExceedsWindow = windowMinutes <= 0 || cfg.minIntervalMin > windowMinutes
+    val intervalPill = if (intervalExceedsWindow) {
+        stringResource(R.string.pill_exceeds_window)
+    } else {
+        val low = (windowMinutes / cfg.maxIntervalMin).coerceAtLeast(1)
+        val high = (windowMinutes / cfg.minIntervalMin).coerceAtLeast(low)
+        if (low == high) {
+            stringResource(R.string.pill_alarms_per_day_single, low)
+        } else {
+            stringResource(R.string.pill_alarms_per_day_range, low, high)
         }
     }
 
-    if (showRangeDialog) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            stringResource(R.string.section_schedule),
+            style = headerStyle,
+            modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
+        )
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                ScheduleRow(
+                    label = stringResource(R.string.time_window),
+                    value = windowValue,
+                    pillText = windowPill,
+                    pillIsError = false,
+                    enabled = enabled,
+                    labelStyle = labelStyle,
+                    valueStyle = valueStyle,
+                    scaleFactor = scaleFactor,
+                    onClick = { showTimeWindowDialog = true }
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                )
+                ScheduleRow(
+                    label = stringResource(R.string.label_interval_range_short),
+                    value = intervalValue,
+                    pillText = intervalPill,
+                    pillIsError = intervalExceedsWindow,
+                    enabled = enabled,
+                    labelStyle = labelStyle,
+                    valueStyle = valueStyle,
+                    scaleFactor = scaleFactor,
+                    onClick = { showIntervalDialog = true }
+                )
+            }
+        }
+    }
+
+    if (showTimeWindowDialog) {
         TimeWindowRangeDialog(
             startHour = cfg.startHour,
             startMinute = cfg.startMinute,
             endHour = cfg.endHour,
             endMinute = cfg.endMinute,
-            onDismiss = { showRangeDialog = false },
+            onDismiss = { showTimeWindowDialog = false },
             onConfirm = { sH, sM, eH, eM ->
                 vm.updateConfig {
                     copy(
@@ -639,9 +691,102 @@ private fun TimeWindowSection(
                         endMinute = eM
                     )
                 }
-                showRangeDialog = false
+                showTimeWindowDialog = false
             }
         )
+    }
+
+    if (showIntervalDialog) {
+        IntervalRangePickerDialog(
+            minIntervalMin = cfg.minIntervalMin,
+            maxIntervalMin = cfg.maxIntervalMin,
+            windowMinutes = cfg.windowMinutes,
+            onDismiss = { showIntervalDialog = false },
+            onConfirm = { newMin, newMax ->
+                vm.updateConfig {
+                    copy(
+                        minIntervalMin = newMin,
+                        maxIntervalMin = newMax
+                    )
+                }
+                showIntervalDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun ScheduleRow(
+    label: String,
+    value: String,
+    pillText: String,
+    pillIsError: Boolean,
+    enabled: Boolean,
+    labelStyle: androidx.compose.ui.text.TextStyle,
+    valueStyle: androidx.compose.ui.text.TextStyle,
+    scaleFactor: Float,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(
+                horizontal = 14.dp,
+                vertical = (10.dp * scaleFactor).coerceIn(8.dp, 14.dp)
+            ),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = label,
+                style = labelStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = value,
+                style = valueStyle.copy(fontWeight = FontWeight.SemiBold),
+                color = if (enabled) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                }
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = if (pillIsError) {
+                    MaterialTheme.colorScheme.errorContainer
+                } else {
+                    MaterialTheme.colorScheme.secondaryContainer
+                }
+            ) {
+                Text(
+                    text = pillText,
+                    style = labelStyle.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (pillIsError) {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    },
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size((20.dp * scaleFactor).coerceIn(18.dp, 24.dp))
+            )
+        }
     }
 }
 
@@ -803,69 +948,6 @@ private fun AlmostDoneAndAdjustmentSection(
                 modifier = Modifier.weight(1f)
             )
         }
-    }
-}
-
-@Composable
-private fun IntervalRangeSection(
-    cfg: com.example.intervalalarm.model.AlarmConfig,
-    vm: AlarmViewModel,
-    enabled: Boolean,
-    headerStyle: androidx.compose.ui.text.TextStyle,
-    largeStyle: androidx.compose.ui.text.TextStyle,
-    labelStyle: androidx.compose.ui.text.TextStyle,
-    cardVerticalPadding: androidx.compose.ui.unit.Dp,
-    topPadding: androidx.compose.ui.unit.Dp,
-    bottomPadding: androidx.compose.ui.unit.Dp
-) {
-    var showIntervalDialog by remember { mutableStateOf(false) }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            stringResource(R.string.interval_range),
-            style = headerStyle,
-            modifier = Modifier.padding(top = topPadding, bottom = bottomPadding + 2.dp)
-        )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedDisplayCard(
-                label = stringResource(R.string.label_min_int),
-                value = cfg.minIntervalMin.toString(),
-                enabled = enabled,
-                textStyle = largeStyle,
-                labelStyle = labelStyle,
-                verticalPadding = cardVerticalPadding,
-                onClick = { showIntervalDialog = true },
-                modifier = Modifier.weight(1f)
-            )
-            OutlinedDisplayCard(
-                label = stringResource(R.string.label_max_int),
-                value = cfg.maxIntervalMin.toString(),
-                enabled = enabled,
-                textStyle = largeStyle,
-                labelStyle = labelStyle,
-                verticalPadding = cardVerticalPadding,
-                onClick = { showIntervalDialog = true },
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-
-    if (showIntervalDialog) {
-        IntervalRangePickerDialog(
-            minIntervalMin = cfg.minIntervalMin,
-            maxIntervalMin = cfg.maxIntervalMin,
-            windowMinutes = cfg.windowMinutes,
-            onDismiss = { showIntervalDialog = false },
-            onConfirm = { newMin, newMax ->
-                vm.updateConfig {
-                    copy(
-                        minIntervalMin = newMin,
-                        maxIntervalMin = newMax
-                    )
-                }
-                showIntervalDialog = false
-            }
-        )
     }
 }
 
@@ -1163,6 +1245,17 @@ private fun AlmostDonePickerCard(
 
 private fun fmtTime(h: Int, m: Int): String =
     "%02d:%02d".format(h, m)
+
+private fun fmtWindowMinutes(minutes: Int): String {
+    val safe = minutes.coerceAtLeast(0)
+    val h = safe / 60
+    val m = safe % 60
+    return when {
+        h > 0 && m > 0 -> "${h}h ${m}m"
+        h > 0 -> "${h}h"
+        else -> "${m}m"
+    }
+}
 
 private fun fmtCompactDuration(seconds: Long): String {
     val h = seconds / 3600

@@ -15,6 +15,11 @@
     <string name="btn_stop">Stop</string>
     <string name="btn_alone_time">Alone T</string>
     <string name="time_window">Time Window</string>
+    <string name="section_schedule">Schedule</string>
+    <string name="label_interval_range_short">Interval Range</string>
+    <string name="pill_alarms_per_day_range">~%1$d–%2$d/day</string>
+    <string name="pill_alarms_per_day_single">~%1$d/day</string>
+    <string name="pill_exceeds_window">&gt; window</string>
     <string name="label_start">Start</string>
     <string name="label_end">End</string>
     <string name="interval_range">Interval Range (minutes)</string>
