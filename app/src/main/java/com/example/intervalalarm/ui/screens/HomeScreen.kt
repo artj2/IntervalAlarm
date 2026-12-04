@@ -643,7 +643,7 @@ private fun ScheduleSection(
             style = headerStyle,
             modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
         )
-        Card(modifier = Modifier.fillMaxWidth()) {
+        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 ScheduleRow(
                     label = stringResource(R.string.time_window),
@@ -967,7 +967,7 @@ private fun AlertsSection(
             style = headerStyle,
             modifier = Modifier.padding(top = topPadding, bottom = bottomPadding)
         )
-        Card(modifier = Modifier.fillMaxWidth()) {
+        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
