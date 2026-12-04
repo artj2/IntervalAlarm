@@ -1,14 +1,8 @@
 package com.example.intervalalarm.ui.screens
 
 import android.content.Intent
-import android.widget.Toast
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Redo
@@ -23,100 +17,32 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.example.intervalalarm.R
 import com.example.intervalalarm.alarm.AlarmScheduler
-import com.example.intervalalarm.ui.AlarmViewModel
 import com.example.intervalalarm.service.AlarmFiringService
+import com.example.intervalalarm.ui.AlarmViewModel
+import com.example.intervalalarm.ui.components.AdjustmentPickerDialog
+import com.example.intervalalarm.ui.components.DurationPresetDialog
+import com.example.intervalalarm.ui.components.IntervalRangePickerDialog
+import com.example.intervalalarm.ui.components.OutlinedDisplayCard
+import com.example.intervalalarm.ui.components.TimeAloneKeypadDialog
+import com.example.intervalalarm.ui.components.TimeWindowRangeDialog
 import kotlinx.coroutines.delay
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(vm: AlarmViewModel) {
     val cfg by vm.config.collectAsState()
     val isFiring by AlarmFiringService.isFiring.collectAsState()
     val scroll = rememberScrollState()
     val ctx = LocalContext.current
-    val focusManager = LocalFocusManager.current
-
-    var minText by remember(cfg.minIntervalMin) { mutableStateOf(cfg.minIntervalMin.toString()) }
-    var maxText by remember(cfg.maxIntervalMin) { mutableStateOf(cfg.maxIntervalMin.toString()) }
-    var adjText by remember(cfg.adjustmentPercent) { mutableStateOf(cfg.adjustmentPercent.toString()) }
-    var validationToast by remember { mutableStateOf<Toast?>(null) }
-
-    val resolveValidatedFields: () -> Triple<Int, Int, Int> = {
-        val currentMin = (minText.toIntOrNull() ?: cfg.minIntervalMin).coerceAtLeast(1)
-        val currentMax = (maxText.toIntOrNull() ?: cfg.maxIntervalMin).coerceAtLeast(1)
-        val validMax = maxOf(currentMin, currentMax)
-        val validMin = currentMin.coerceIn(1, validMax)
-        val validAdj = (adjText.toIntOrNull() ?: cfg.adjustmentPercent).coerceIn(1, 100)
-
-        minText = validMin.toString()
-        maxText = validMax.toString()
-        adjText = validAdj.toString()
-
-        Triple(validMin, validMax, validAdj)
-    }
-
-    val commitFields: () -> Unit = {
-        val (validMin, validMax, validAdj) = resolveValidatedFields()
-        if (validMin != cfg.minIntervalMin || validMax != cfg.maxIntervalMin || validAdj != cfg.adjustmentPercent) {
-            vm.updateConfig {
-                copy(
-                    minIntervalMin = validMin,
-                    maxIntervalMin = validMax,
-                    adjustmentPercent = validAdj
-                )
-            }
-        }
-    }
-
-    val onMinTextChange: (String) -> Unit = { newText ->
-        val currentMax = maxText.toIntOrNull()?.coerceAtLeast(1) ?: cfg.maxIntervalMin
-        val parsed = newText.toIntOrNull()
-        if (newText.isEmpty()) {
-            minText = newText
-        } else if (newText.all { it.isDigit() } && newText.length <= 4 && parsed != null) {
-            if (parsed > currentMax) {
-                validationToast?.cancel()
-                validationToast = Toast.makeText(
-                    ctx,
-                    ctx.getString(R.string.msg_min_exceeds_max),
-                    Toast.LENGTH_SHORT
-                ).also { it.show() }
-            } else if (parsed >= 1) {
-                minText = newText
-            }
-        }
-    }
-
-    val onMaxTextChange: (String) -> Unit = { newText ->
-        val parsed = newText.toIntOrNull()
-        if (newText.isEmpty() || (newText.all { it.isDigit() } && newText.length <= 4 && parsed != null && parsed >= 1)) {
-            maxText = newText
-        }
-    }
-
-    val onAdjTextChange: (String) -> Unit = { newText ->
-        val parsed = newText.toIntOrNull()
-        if (newText.isEmpty() || (newText.all { it.isDigit() } && newText.length <= 3 && parsed != null && parsed in 1..100)) {
-            adjText = newText
-        }
-    }
 
     val currentTime by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
@@ -125,22 +51,27 @@ fun HomeScreen(vm: AlarmViewModel) {
         }
     }
     var showSettings by remember(cfg.isActive) { mutableStateOf(false) }
-    var pendingStartFields by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
+    var showIncludeTodayDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(cfg.isActive) {
         vm.checkAndRescheduleIfOverdue()
     }
 
-    pendingStartFields?.let { (validMin, validMax, validAdj) ->
+    if (showIncludeTodayDialog) {
         AlertDialog(
-            onDismissRequest = { pendingStartFields = null },
+            onDismissRequest = { showIncludeTodayDialog = false },
             title = { Text(stringResource(R.string.dialog_include_today_title)) },
             text = { Text(stringResource(R.string.dialog_include_today_msg)) },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        pendingStartFields = null
-                        vm.saveAndToggleActive(validMin, validMax, validAdj, includeTodayOverride = true)
+                        showIncludeTodayDialog = false
+                        vm.saveAndToggleActive(
+                            cfg.minIntervalMin,
+                            cfg.maxIntervalMin,
+                            cfg.adjustmentPercent,
+                            includeTodayOverride = true
+                        )
                     }
                 ) {
                     Text(stringResource(R.string.btn_include_today))
@@ -149,8 +80,13 @@ fun HomeScreen(vm: AlarmViewModel) {
             dismissButton = {
                 TextButton(
                     onClick = {
-                        pendingStartFields = null
-                        vm.saveAndToggleActive(validMin, validMax, validAdj, includeTodayOverride = false)
+                        showIncludeTodayDialog = false
+                        vm.saveAndToggleActive(
+                            cfg.minIntervalMin,
+                            cfg.maxIntervalMin,
+                            cfg.adjustmentPercent,
+                            includeTodayOverride = false
+                        )
                     }
                 ) {
                     Text(stringResource(R.string.btn_repeat_days_only))
@@ -271,11 +207,7 @@ fun HomeScreen(vm: AlarmViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         FilledTonalButton(
-                            onClick = {
-                                commitFields()
-                                focusManager.clearFocus()
-                                vm.startManualAloneTime()
-                            },
+                            onClick = { vm.startManualAloneTime() },
                             modifier = Modifier.height((44.dp * scaleFactor).coerceIn(40.dp, 56.dp)),
                             contentPadding = PaddingValues(horizontal = (12.dp * scaleFactor).coerceIn(8.dp, 16.dp))
                         ) {
@@ -283,13 +215,11 @@ fun HomeScreen(vm: AlarmViewModel) {
                         }
                         FilledTonalButton(
                             onClick = {
-                                val (validMin, validMax, validAdj) = resolveValidatedFields()
-                                focusManager.clearFocus()
                                 if (!cfg.isActive && cfg.repeatDays.isNotEmpty()) {
                                     val zone = java.time.ZoneId.systemDefault()
                                     val now = java.time.ZonedDateTime.now(zone)
                                     val today = now.toLocalDate()
-                                    if (!cfg.repeatDays.contains(today.dayOfWeek.value) && cfg.windowMinutes >= validMin) {
+                                    if (!cfg.repeatDays.contains(today.dayOfWeek.value) && cfg.windowMinutes >= cfg.minIntervalMin) {
                                         val todayStart = today.atTime(cfg.startHour, cfg.startMinute).atZone(zone)
                                         val todayEnd = today.atTime(cfg.endHour, cfg.endMinute).atZone(zone)
                                         val remainingMsToday = if (now.isBefore(todayStart)) {
@@ -299,13 +229,13 @@ fun HomeScreen(vm: AlarmViewModel) {
                                         } else {
                                             0L
                                         }
-                                        if (remainingMsToday >= validMin * 60_000L) {
-                                            pendingStartFields = Triple(validMin, validMax, validAdj)
+                                        if (remainingMsToday >= cfg.minIntervalMin * 60_000L) {
+                                            showIncludeTodayDialog = true
                                             return@FilledTonalButton
                                         }
                                     }
                                 }
-                                vm.saveAndToggleActive(validMin, validMax, validAdj)
+                                vm.saveAndToggleActive(cfg.minIntervalMin, cfg.maxIntervalMin, cfg.adjustmentPercent)
                             },
                             colors = if (cfg.isActive) {
                                 ButtonDefaults.filledTonalButtonColors(
@@ -349,13 +279,7 @@ fun HomeScreen(vm: AlarmViewModel) {
 
                 // Edit Settings / Hide Settings toggle button
                 OutlinedButton(
-                    onClick = {
-                        if (showSettings) {
-                            commitFields()
-                            focusManager.clearFocus()
-                        }
-                        showSettings = !showSettings
-                    },
+                    onClick = { showSettings = !showSettings },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = sectionTopPadding, bottom = sectionBottomPadding)
@@ -382,9 +306,6 @@ fun HomeScreen(vm: AlarmViewModel) {
                     AlmostDoneAndAdjustmentSection(
                         cfg = cfg,
                         vm = vm,
-                        adjText = adjText,
-                        onAdjTextChange = onAdjTextChange,
-                        onCommit = commitFields,
                         enabled = true,
                         headerStyle = sectionHeaderStyle,
                         largeStyle = largeStyle,
@@ -403,11 +324,10 @@ fun HomeScreen(vm: AlarmViewModel) {
                         modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
                     )
                     TimeWindowSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
-                    IntervalRangeSection(minText, onMinTextChange, maxText, onMaxTextChange, commitFields, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
+                    IntervalRangeSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
                     RepeatDaysSection(cfg, vm, true, sectionHeaderStyle, labelStyle, scaleFactor, sectionTopPadding, sectionBottomPadding)
 
-                    val effectiveMin = minText.toIntOrNull() ?: cfg.minIntervalMin
-                    if (cfg.windowMinutes < effectiveMin) {
+                    if (cfg.windowMinutes < cfg.minIntervalMin) {
                         Text(
                             stringResource(R.string.warning_window_too_small),
                             color = MaterialTheme.colorScheme.error,
@@ -419,14 +339,13 @@ fun HomeScreen(vm: AlarmViewModel) {
                 Spacer(modifier = Modifier.height(16.dp))
             } else {
                 TimeWindowSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, 0.dp, sectionBottomPadding)
-                TimeAloneSection(cfg, vm, adjText, onAdjTextChange, commitFields, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
-                IntervalRangeSection(minText, onMinTextChange, maxText, onMaxTextChange, commitFields, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
+                TimeAloneSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
+                IntervalRangeSection(cfg, vm, true, sectionHeaderStyle, largeStyle, labelStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
                 AlertsSection(cfg, vm, sectionHeaderStyle, bodyStyle, scaleFactor, sectionTopPadding, sectionBottomPadding)
                 AlmostDoneSection(cfg, vm, true, sectionHeaderStyle, largeStyle, cardVerticalPadding, sectionTopPadding, sectionBottomPadding)
                 Column(modifier = Modifier.fillMaxWidth()) {
                     RepeatDaysSection(cfg, vm, true, sectionHeaderStyle, labelStyle, scaleFactor, sectionTopPadding, sectionBottomPadding)
-                    val effectiveMin = minText.toIntOrNull() ?: cfg.minIntervalMin
-                    if (cfg.windowMinutes < effectiveMin) {
+                    if (cfg.windowMinutes < cfg.minIntervalMin) {
                         Text(
                             stringResource(R.string.warning_window_too_small),
                             color = MaterialTheme.colorScheme.error,
@@ -638,7 +557,7 @@ private fun NextAloneTimeSection(
         }
     }
     if (showDurationDialog) {
-        TimeAlonePickerDialog(
+        TimeAloneKeypadDialog(
             seconds = cfg.timeAloneSeconds,
             onDismiss = { showDurationDialog = false },
             onConfirm = {
@@ -672,6 +591,8 @@ private fun TimeWindowSection(
     topPadding: androidx.compose.ui.unit.Dp,
     bottomPadding: androidx.compose.ui.unit.Dp
 ) {
+    var showRangeDialog by remember { mutableStateOf(false) }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             stringResource(R.string.time_window),
@@ -679,23 +600,48 @@ private fun TimeWindowSection(
             modifier = Modifier.padding(top = topPadding, bottom = bottomPadding + 2.dp)
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TimePickerCard(
+            OutlinedDisplayCard(
                 label = stringResource(R.string.label_start),
-                hour = cfg.startHour, minute = cfg.startMinute,
-                enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
+                value = fmtTime(cfg.startHour, cfg.startMinute),
+                enabled = enabled,
+                textStyle = largeStyle,
+                labelStyle = labelStyle,
                 verticalPadding = cardVerticalPadding,
-                onPick = { h, m -> vm.updateConfig { copy(startHour = h, startMinute = m) } },
+                onClick = { showRangeDialog = true },
                 modifier = Modifier.weight(1f)
             )
-            TimePickerCard(
+            OutlinedDisplayCard(
                 label = stringResource(R.string.label_end),
-                hour = cfg.endHour, minute = cfg.endMinute,
-                enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
+                value = fmtTime(cfg.endHour, cfg.endMinute),
+                enabled = enabled,
+                textStyle = largeStyle,
+                labelStyle = labelStyle,
                 verticalPadding = cardVerticalPadding,
-                onPick = { h, m -> vm.updateConfig { copy(endHour = h, endMinute = m) } },
+                onClick = { showRangeDialog = true },
                 modifier = Modifier.weight(1f)
             )
         }
+    }
+
+    if (showRangeDialog) {
+        TimeWindowRangeDialog(
+            startHour = cfg.startHour,
+            startMinute = cfg.startMinute,
+            endHour = cfg.endHour,
+            endMinute = cfg.endMinute,
+            onDismiss = { showRangeDialog = false },
+            onConfirm = { sH, sM, eH, eM ->
+                vm.updateConfig {
+                    copy(
+                        startHour = sH,
+                        startMinute = sM,
+                        endHour = eH,
+                        endMinute = eM
+                    )
+                }
+                showRangeDialog = false
+            }
+        )
     }
 }
 
@@ -703,9 +649,6 @@ private fun TimeWindowSection(
 private fun TimeAloneSection(
     cfg: com.example.intervalalarm.model.AlarmConfig,
     vm: AlarmViewModel,
-    adjText: String,
-    onAdjTextChange: (String) -> Unit,
-    onCommit: () -> Unit,
     enabled: Boolean,
     headerStyle: androidx.compose.ui.text.TextStyle,
     largeStyle: androidx.compose.ui.text.TextStyle,
@@ -793,11 +736,13 @@ private fun TimeAloneSection(
                 onPick = { vm.setTimeAloneSeconds(it) },
                 modifier = Modifier.weight(1f)
             )
-            IntervalField(
-                label = "%", value = adjText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
+            AdjustmentPickerCard(
+                cfg = cfg,
+                enabled = enabled,
+                textStyle = largeStyle,
+                labelStyle = labelStyle,
                 verticalPadding = cardVerticalPadding,
-                onValueChange = onAdjTextChange,
-                onCommit = onCommit,
+                onPick = { pct -> vm.updateConfig { copy(adjustmentPercent = pct) } },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -808,9 +753,6 @@ private fun TimeAloneSection(
 private fun AlmostDoneAndAdjustmentSection(
     cfg: com.example.intervalalarm.model.AlarmConfig,
     vm: AlarmViewModel,
-    adjText: String,
-    onAdjTextChange: (String) -> Unit,
-    onCommit: () -> Unit,
     enabled: Boolean,
     headerStyle: androidx.compose.ui.text.TextStyle,
     largeStyle: androidx.compose.ui.text.TextStyle,
@@ -851,15 +793,13 @@ private fun AlmostDoneAndAdjustmentSection(
                 onPick = { vm.updateConfig { copy(almostDoneSeconds = it) } },
                 modifier = Modifier.weight(1f)
             )
-            IntervalField(
-                label = "%",
-                value = adjText,
+            AdjustmentPickerCard(
+                cfg = cfg,
                 enabled = enabled,
                 textStyle = largeStyle,
                 labelStyle = labelStyle,
                 verticalPadding = cardVerticalPadding,
-                onValueChange = onAdjTextChange,
-                onCommit = onCommit,
+                onPick = { pct -> vm.updateConfig { copy(adjustmentPercent = pct) } },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -868,11 +808,8 @@ private fun AlmostDoneAndAdjustmentSection(
 
 @Composable
 private fun IntervalRangeSection(
-    minText: String,
-    onMinTextChange: (String) -> Unit,
-    maxText: String,
-    onMaxTextChange: (String) -> Unit,
-    onCommit: () -> Unit,
+    cfg: com.example.intervalalarm.model.AlarmConfig,
+    vm: AlarmViewModel,
     enabled: Boolean,
     headerStyle: androidx.compose.ui.text.TextStyle,
     largeStyle: androidx.compose.ui.text.TextStyle,
@@ -881,6 +818,8 @@ private fun IntervalRangeSection(
     topPadding: androidx.compose.ui.unit.Dp,
     bottomPadding: androidx.compose.ui.unit.Dp
 ) {
+    var showIntervalDialog by remember { mutableStateOf(false) }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             stringResource(R.string.interval_range),
@@ -888,21 +827,45 @@ private fun IntervalRangeSection(
             modifier = Modifier.padding(top = topPadding, bottom = bottomPadding + 2.dp)
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IntervalField(
-                label = stringResource(R.string.label_min_int), value = minText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
+            OutlinedDisplayCard(
+                label = stringResource(R.string.label_min_int),
+                value = cfg.minIntervalMin.toString(),
+                enabled = enabled,
+                textStyle = largeStyle,
+                labelStyle = labelStyle,
                 verticalPadding = cardVerticalPadding,
-                onValueChange = onMinTextChange,
-                onCommit = onCommit,
+                onClick = { showIntervalDialog = true },
                 modifier = Modifier.weight(1f)
             )
-            IntervalField(
-                label = stringResource(R.string.label_max_int), value = maxText, enabled = enabled, textStyle = largeStyle, labelStyle = labelStyle,
+            OutlinedDisplayCard(
+                label = stringResource(R.string.label_max_int),
+                value = cfg.maxIntervalMin.toString(),
+                enabled = enabled,
+                textStyle = largeStyle,
+                labelStyle = labelStyle,
                 verticalPadding = cardVerticalPadding,
-                onValueChange = onMaxTextChange,
-                onCommit = onCommit,
+                onClick = { showIntervalDialog = true },
                 modifier = Modifier.weight(1f)
             )
         }
+    }
+
+    if (showIntervalDialog) {
+        IntervalRangePickerDialog(
+            minIntervalMin = cfg.minIntervalMin,
+            maxIntervalMin = cfg.maxIntervalMin,
+            windowMinutes = cfg.windowMinutes,
+            onDismiss = { showIntervalDialog = false },
+            onConfirm = { newMin, newMax ->
+                vm.updateConfig {
+                    copy(
+                        minIntervalMin = newMin,
+                        maxIntervalMin = newMax
+                    )
+                }
+                showIntervalDialog = false
+            }
+        )
     }
 }
 
@@ -1070,44 +1033,52 @@ private fun ToggleRow(
     }
 
     if (showDialog) {
-        var localM by remember { mutableStateOf(m.toString()) }
-        var localS by remember { mutableStateOf(s.toString()) }
+        DurationPresetDialog(
+            title = label,
+            seconds = durationSeconds,
+            allowOff = false,
+            presets = listOf("2s" to 2L, "5s" to 5L, "10s" to 10L, "15s" to 15L, "30s" to 30L),
+            onDismiss = { showDialog = false },
+            onConfirm = {
+                onDurationPick(it)
+                showDialog = false
+            }
+        )
+    }
+}
 
-        AlertDialog(
-            onDismissRequest = { showDialog = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    val newM = localM.toLongOrNull() ?: 0L
-                    val newS = localS.toLongOrNull() ?: 0L
-                    val total = (newM * 60 + newS).coerceIn(1L, 3600L)
-                    onDurationPick(total)
-                    showDialog = false
-                }) { Text(stringResource(R.string.dialog_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.dialog_cancel)) }
-            },
-            title = { Text(label) },
-            text = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedTextField(
-                        value = localM,
-                        onValueChange = { if (it.length <= 2 && it.all { char -> char.isDigit() }) localM = it },
-                        label = { Text(stringResource(R.string.unit_minutes)) },
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                    )
-                    OutlinedTextField(
-                        value = localS,
-                        onValueChange = { if (it.length <= 2 && it.all { char -> char.isDigit() }) localS = it },
-                        label = { Text(stringResource(R.string.unit_seconds)) },
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                    )
-                }
+@Composable
+private fun AdjustmentPickerCard(
+    cfg: com.example.intervalalarm.model.AlarmConfig,
+    enabled: Boolean,
+    textStyle: androidx.compose.ui.text.TextStyle,
+    labelStyle: androidx.compose.ui.text.TextStyle,
+    verticalPadding: androidx.compose.ui.unit.Dp = 8.dp,
+    onPick: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var showDialog by remember { mutableStateOf(false) }
+
+    OutlinedDisplayCard(
+        label = "%",
+        value = cfg.adjustmentPercent.toString(),
+        enabled = enabled,
+        textStyle = textStyle,
+        labelStyle = labelStyle,
+        verticalPadding = verticalPadding,
+        onClick = { showDialog = true },
+        modifier = modifier
+    )
+
+    if (showDialog) {
+        AdjustmentPickerDialog(
+            currentPercent = cfg.adjustmentPercent,
+            currentTimeAloneSeconds = cfg.timeAloneSeconds,
+            isTimeAloneLocked = cfg.isTimeAloneLocked,
+            onDismiss = { showDialog = false },
+            onConfirm = {
+                onPick(it)
+                showDialog = false
             }
         )
     }
@@ -1135,7 +1106,7 @@ private fun DurationPickerCard(
         }
     }
     if (showDialog) {
-        TimeAlonePickerDialog(
+        TimeAloneKeypadDialog(
             seconds = seconds,
             onDismiss = { showDialog = false },
             onConfirm = {
@@ -1144,65 +1115,6 @@ private fun DurationPickerCard(
             }
         )
     }
-}
-
-@Composable
-private fun TimeAlonePickerDialog(
-    seconds: Long,
-    onDismiss: () -> Unit,
-    onConfirm: (Long) -> Unit
-) {
-    val h = seconds / 3600
-    val m = (seconds % 3600) / 60
-    val s = seconds % 60
-    var localH by remember { mutableStateOf(h.toString()) }
-    var localM by remember { mutableStateOf(m.toString()) }
-    var localS by remember { mutableStateOf(s.toString()) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                val newH = localH.toLongOrNull() ?: 0L
-                val newM = localM.toLongOrNull() ?: 0L
-                val newS = localS.toLongOrNull() ?: 0L
-                val total = (newH * 3600 + newM * 60 + newS).coerceIn(1L, 14400L)
-                onConfirm(total)
-            }) { Text(stringResource(R.string.dialog_ok)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) }
-        },
-        title = { Text(stringResource(R.string.label_time_alone)) },
-        text = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = localH,
-                    onValueChange = { if (it.length <= 2 && it.all { char -> char.isDigit() }) localH = it },
-                    label = { Text(stringResource(R.string.unit_hours)) },
-                    modifier = Modifier.weight(1f),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-                OutlinedTextField(
-                    value = localM,
-                    onValueChange = { if (it.length <= 2 && it.all { char -> char.isDigit() }) localM = it },
-                    label = { Text(stringResource(R.string.unit_minutes)) },
-                    modifier = Modifier.weight(1f),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-                OutlinedTextField(
-                    value = localS,
-                    onValueChange = { if (it.length <= 2 && it.all { char -> char.isDigit() }) localS = it },
-                    label = { Text(stringResource(R.string.unit_seconds)) },
-                    modifier = Modifier.weight(1f),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-            }
-        }
-    )
 }
 
 @Composable
@@ -1235,214 +1147,18 @@ private fun AlmostDonePickerCard(
     }
 
     if (showDialog) {
-        var localM by remember { mutableStateOf(m.toString()) }
-        var localS by remember { mutableStateOf(s.toString()) }
-
-        AlertDialog(
-            onDismissRequest = { showDialog = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    val newM = localM.toLongOrNull() ?: 0L
-                    val newS = localS.toLongOrNull() ?: 0L
-                    val total = (newM * 60 + newS).coerceIn(0L, 3600L)
-                    onPick(total)
-                    showDialog = false
-                }) { Text(stringResource(R.string.dialog_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.dialog_cancel)) }
-            },
-            title = { Text(stringResource(R.string.section_almost_done)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(R.string.hint_almost_done_dialog),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = localM,
-                            onValueChange = { if (it.length <= 2 && it.all { char -> char.isDigit() }) localM = it },
-                            label = { Text(stringResource(R.string.unit_minutes)) },
-                            modifier = Modifier.weight(1f),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                        )
-                        OutlinedTextField(
-                            value = localS,
-                            onValueChange = { if (it.length <= 2 && it.all { char -> char.isDigit() }) localS = it },
-                            label = { Text(stringResource(R.string.unit_seconds)) },
-                            modifier = Modifier.weight(1f),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                        )
-                    }
-                }
+        DurationPresetDialog(
+            title = stringResource(R.string.section_almost_done),
+            seconds = seconds,
+            allowOff = true,
+            presets = listOf("15s" to 15L, "30s" to 30L, "1m" to 60L, "2m" to 120L),
+            onDismiss = { showDialog = false },
+            onConfirm = {
+                onPick(it)
+                showDialog = false
             }
         )
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TimePickerCard(
-    label: String, hour: Int, minute: Int, enabled: Boolean,
-    textStyle: androidx.compose.ui.text.TextStyle, labelStyle: androidx.compose.ui.text.TextStyle,
-    verticalPadding: androidx.compose.ui.unit.Dp = 8.dp,
-    onPick: (Int, Int) -> Unit, modifier: Modifier = Modifier
-) {
-    var showDialog by remember { mutableStateOf(false) }
-    val formatted = fmtTime(hour, minute)
-    val interactionSource = remember { MutableInteractionSource() }
-    val colors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = MaterialTheme.colorScheme.surface,
-        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-        disabledContainerColor = MaterialTheme.colorScheme.surface,
-        focusedBorderColor = MaterialTheme.colorScheme.primary,
-        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-        disabledBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f),
-        focusedLabelColor = MaterialTheme.colorScheme.primary,
-        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        disabledLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    )
-
-    Box(
-        modifier = modifier.clickable(enabled = enabled) { showDialog = true }
-    ) {
-        OutlinedTextFieldDefaults.DecorationBox(
-            value = formatted,
-            innerTextField = {
-                Text(
-                    text = formatted,
-                    style = textStyle,
-                    textAlign = TextAlign.Center,
-                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            enabled = enabled,
-            singleLine = true,
-            visualTransformation = VisualTransformation.None,
-            interactionSource = interactionSource,
-            label = { Text(label, style = labelStyle) },
-            colors = colors,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = verticalPadding),
-            container = {
-                OutlinedTextFieldDefaults.Container(
-                    enabled = enabled,
-                    isError = false,
-                    interactionSource = interactionSource,
-                    colors = colors,
-                    shape = CardDefaults.outlinedShape,
-                    focusedBorderThickness = 2.dp,
-                    unfocusedBorderThickness = 1.dp
-                )
-            }
-        )
-    }
-    if (showDialog) {
-        val tpState = rememberTimePickerState(initialHour = hour, initialMinute = minute)
-        AlertDialog(
-            onDismissRequest = { showDialog = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    onPick(tpState.hour, tpState.minute)
-                    showDialog = false
-                }) { Text(stringResource(R.string.dialog_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.dialog_cancel)) }
-            },
-            text = { TimePicker(state = tpState) }
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun IntervalField(
-    label: String,
-    value: String,
-    enabled: Boolean,
-    textStyle: androidx.compose.ui.text.TextStyle,
-    labelStyle: androidx.compose.ui.text.TextStyle,
-    verticalPadding: androidx.compose.ui.unit.Dp = 8.dp,
-    onValueChange: (String) -> Unit,
-    onCommit: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val focusManager = LocalFocusManager.current
-    val interactionSource = remember { MutableInteractionSource() }
-    var wasFocused by remember { mutableStateOf(false) }
-
-    val colors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = MaterialTheme.colorScheme.surface,
-        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-        disabledContainerColor = MaterialTheme.colorScheme.surface,
-        focusedBorderColor = MaterialTheme.colorScheme.primary,
-        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-        disabledBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f),
-        focusedLabelColor = MaterialTheme.colorScheme.primary,
-        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        disabledLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    )
-
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        enabled = enabled,
-        singleLine = true,
-        interactionSource = interactionSource,
-        textStyle = textStyle.copy(
-            textAlign = TextAlign.Center,
-            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-        ),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Number,
-            imeAction = ImeAction.Done
-        ),
-        keyboardActions = KeyboardActions(
-            onDone = {
-                onCommit()
-                focusManager.clearFocus()
-            }
-        ),
-        modifier = modifier.onFocusChanged { focusState ->
-            if (focusState.isFocused) {
-                wasFocused = true
-            } else if (wasFocused) {
-                wasFocused = false
-                onCommit()
-            }
-        },
-        decorationBox = { innerTextField ->
-            OutlinedTextFieldDefaults.DecorationBox(
-                value = value,
-                innerTextField = innerTextField,
-                enabled = enabled,
-                singleLine = true,
-                visualTransformation = VisualTransformation.None,
-                interactionSource = interactionSource,
-                label = { Text(label, style = labelStyle) },
-                colors = colors,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = verticalPadding),
-                container = {
-                    OutlinedTextFieldDefaults.Container(
-                        enabled = enabled,
-                        isError = false,
-                        interactionSource = interactionSource,
-                        colors = colors,
-                        shape = CardDefaults.outlinedShape,
-                        focusedBorderThickness = 2.dp,
-                        unfocusedBorderThickness = 1.dp
-                    )
-                }
-            )
-        }
-    )
 }
 
 private fun fmtTime(h: Int, m: Int): String =
