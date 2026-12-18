@@ -4,48 +4,48 @@
     <string name="attribution_alarm_firing">Alarm sound and vibration</string>
 
     <!-- Navigation -->
-    <string name="nav_alarm">Alarm</string>
+    <string name="nav_alarm">Schedule</string>
     <string name="nav_history">History</string>
 
     <!-- Home Screen -->
     <string name="status_active">Alarm Active</string>
     <string name="status_inactive">Alarm Inactive</string>
-    <string name="running_range">Running from %1$s to %2$s</string>
+    <string name="running_range">Active %1$s – %2$s</string>
     <string name="btn_start">Start</string>
     <string name="btn_stop">Stop</string>
-    <string name="btn_alone_time">Alone T</string>
-    <string name="time_window">Time Window</string>
+    <string name="btn_alone_time">Go Now</string>
+    <string name="time_window">Training Hours</string>
     <string name="section_schedule">Schedule</string>
-    <string name="label_interval_range_short">Interval Range</string>
+    <string name="label_interval_range_short">Session Spacing</string>
     <string name="pill_alarms_per_day_range">~%1$d–%2$d/day</string>
     <string name="pill_alarms_per_day_single">~%1$d/day</string>
     <string name="pill_exceeds_window">&gt; window</string>
     <string name="label_start">Start</string>
     <string name="label_end">End</string>
-    <string name="interval_range">Interval Range (minutes)</string>
+    <string name="interval_range">Session Spacing (minutes)</string>
     <string name="label_min_int">Min Int</string>
     <string name="label_max_int">Max Int</string>
     <string name="unit_hours">H</string>
     <string name="unit_minutes">M</string>
     <string name="unit_seconds">S</string>
-    <string name="section_alerts">Alerts</string>
+    <string name="section_alerts">Prompt Alerts</string>
     <string name="alert_sound">Sound</string>
     <string name="alert_vibration">Vibration</string>
-    <string name="section_repeat">Repeat Days</string>
+    <string name="section_repeat">Training Days</string>
     <string name="repeat_hint">Leave all unselected for manual start/stop only</string>
-    <string name="warning_window_too_small">Warning: minimum interval is longer than the time window</string>
+    <string name="warning_window_too_small">Warning: minimum spacing is longer than training hours</string>
     <string name="msg_not_enough_time_today">There\'s not enough scheduled time today</string>
     <string name="msg_min_exceeds_max">Minimum interval can\'t be larger than maximum interval</string>
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_include_today_title">Include Today?</string>
-    <string name="dialog_include_today_msg">Today is not one of the selected repeat days. Would you like to start the alarm for today as well, or only for the selected repeat days?</string>
+    <string name="dialog_include_today_msg">Today is not one of the selected training days. Would you like to start the alarm for today as well, or only for the selected training days?</string>
     <string name="btn_include_today">Include Today</string>
-    <string name="btn_repeat_days_only">Repeat Days Only</string>
+    <string name="btn_repeat_days_only">Training Days Only</string>
     <string name="btn_start_for_today">Start for Today</string>
 
     <!-- History Screen -->
-    <string name="history_empty">No alarms fired yet</string>
+    <string name="history_empty">No sessions yet</string>
     <string name="btn_clear_all">Clear All</string>
     <string name="dialog_clear_title">Clear History</string>
     <string name="dialog_clear_msg">Delete all alarm history entries? This cannot be undone.</string>
@@ -56,35 +56,35 @@
     <string name="dialog_clear_none_to_delete">No logs older than the selected range.</string>
     <string name="btn_clear">Clear</string>
     <string name="history_status_interrupted">Interrupted</string>
-    <string name="history_status_dismissed">Dismissed</string>
+    <string name="history_status_dismissed">Skipped</string>
     <string name="history_status_success">Success — %1$s</string>
-    <string name="history_status_failed">Failed — %1$s of %2$s</string>
-    <string name="history_status_fired">Fired</string>
+    <string name="history_status_failed">Cut Short — %1$s of %2$s</string>
+    <string name="history_status_fired">In Progress</string>
 
     <!-- Alarm Firing -->
-    <string name="notif_firing_title">Alarm firing…</string>
+    <string name="notif_firing_title">Time to practice…</string>
     <string name="notif_alarm_title">Training Milo</string>
     <string name="notif_alarm_text">Go outside</string>
-    <string name="btn_dismiss">Dismiss</string>
-    <string name="btn_accept">Accept</string>
+    <string name="btn_dismiss">Skip</string>
+    <string name="btn_accept">Start</string>
 
     <!-- Timer Screen -->
     <string name="timer_title">Time Alone</string>
     <string name="timer_running">Timer running</string>
     <string name="timer_remaining">Remaining: %1$s</string>
-    <string name="btn_failed">Failed</string>
+    <string name="btn_failed">Cut Short</string>
     <string name="msg_congrats">Congratulations</string>
     <string name="btn_success">Success!</string>
     <string name="msg_defaulting_success">Defaulting to Success…</string>
     <string name="notif_timer_complete_text">Target time reached! Defaulting to Success in 10s…</string>
-    <string name="notif_timer_failed_title">Time Alone Failed</string>
+    <string name="notif_timer_failed_title">Time Alone Cut Short</string>
     <string name="notif_timer_failed_text">The session has ended.</string>
     <string name="label_time_alone">Time Alone</string>
     <string name="cd_undo_time_alone">Revert to previous Time Alone</string>
     <string name="cd_redo_time_alone">Restore current Time Alone</string>
     <string name="cd_lock_time_alone">Lock Time Alone duration</string>
     <string name="cd_unlock_time_alone">Unlock Time Alone duration</string>
-    <string name="label_adjustment">Adjustment</string>
+    <string name="label_adjustment">Progression</string>
     <string name="section_almost_done">Almost Done Alert</string>
     <string name="notif_almost_done_text">Almost Done</string>
     <string name="label_off">Off</string>
@@ -100,25 +100,25 @@
     <string name="hint_tap_time_exact">Drag handles or arc · tap a time for exact entry</string>
     <string name="title_start_time">Start Time</string>
     <string name="title_end_time">End Time</string>
-    <string name="title_adjustment_percent">Adjustment (%)</string>
+    <string name="title_adjustment_percent">Progression (%)</string>
     <string name="hint_tap_value_exact">Tap value to type exact number (1–100%)</string>
     <string name="hint_tap_interval_exact">Tap number to type exact minutes</string>
     <string name="preview_from_current">Preview (from current %1$s)</string>
-    <string name="preview_success_failed">Success: %1$s  •  Failed: %2$s</string>
-    <string name="preview_success_locked_failed">Success: Locked (%1$s via Redo)  •  Failed: %2$s</string>
-    <string name="label_min_interval">Min Interval</string>
-    <string name="label_max_interval">Max Interval</string>
-    <string name="interval_alarms_per_day_range">%1$s window → ~%2$d to %3$d alarms/day</string>
-    <string name="interval_alarms_per_day_single">%1$s window → ~%2$d alarms/day</string>
-    <string name="interval_exceeds_window">Min interval exceeds your %1$s window</string>
+    <string name="preview_success_failed">Success: %1$s  •  Cut Short: %2$s</string>
+    <string name="preview_success_locked_failed">Success: Locked (%1$s via Redo)  •  Cut Short: %2$s</string>
+    <string name="label_min_interval">Min Spacing</string>
+    <string name="label_max_interval">Max Spacing</string>
+    <string name="interval_alarms_per_day_range">%1$s window → ~%2$d to %3$d sessions/day</string>
+    <string name="interval_alarms_per_day_single">%1$s window → ~%2$d sessions/day</string>
+    <string name="interval_exceeds_window">Min spacing exceeds your %1$s window</string>
     <string name="btn_turn_off">Turn Off</string>
     <string name="label_quick_presets">Quick presets</string>
     <string name="hint_tap_time_keypad">Tap time for keypad</string>
     <string name="hint_tap_time_hide_keypad">Tap time to hide keypad</string>
     <string name="btn_view_settings">Edit Settings</string>
     <string name="btn_hide_settings">Hide Settings</string>
-    <string name="settings_applies_next_alone_time">Applies to the next Time Alone</string>
-    <string name="settings_applies_after_alone_time">Applied after the next Time Alone concludes</string>
+    <string name="settings_applies_next_alone_time">Applies to the next Alone Time</string>
+    <string name="settings_applies_after_alone_time">Applied after the next Alone Time concludes</string>
     <string name="section_next_alone_time">Next Alone Time</string>
     <string name="next_alone_duration">Duration: %1$s</string>
     <string name="next_none_scheduled">None scheduled</string>
@@ -136,8 +136,8 @@
     <string name="channel_timer_alerts_name">Timer Alerts</string>
 
     <plurals name="alarms_logged">
-        <item quantity="one">%1$d alarm logged</item>
-        <item quantity="other">%1$d alarms logged</item>
+        <item quantity="one">%1$d session logged</item>
+        <item quantity="other">%1$d sessions logged</item>
     </plurals>
     <plurals name="next_in_minutes">
         <item quantity="one">in %1$d minute</item>
