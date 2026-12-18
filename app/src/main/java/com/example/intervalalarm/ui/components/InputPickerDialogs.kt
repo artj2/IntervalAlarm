@@ -131,7 +131,9 @@ fun OutlinedDisplayCard(
 fun TimeAloneKeypadDialog(
     seconds: Long,
     onDismiss: () -> Unit,
-    onConfirm: (Long) -> Unit
+    onConfirm: (Long) -> Unit,
+    title: String = stringResource(R.string.label_time_alone),
+    onRemove: (() -> Unit)? = null
 ) {
     val haptic = LocalHapticFeedback.current
     var digits by remember { mutableStateOf(secondsToHhMmSsDigits(seconds)) }
@@ -183,7 +185,23 @@ fun TimeAloneKeypadDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.label_time_alone)) },
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(title)
+                if (onRemove != null) {
+                    TextButton(onClick = onRemove) {
+                        Text(
+                            text = stringResource(R.string.btn_remove),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+        },
         confirmButton = {
             TextButton(
                 enabled = rawTotalSeconds > 0L,

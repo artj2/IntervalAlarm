@@ -60,6 +60,9 @@
     <string name="history_status_success">Success — %1$s</string>
     <string name="history_status_failed">Cut Short — %1$s of %2$s</string>
     <string name="history_status_fired">In Progress</string>
+    <string name="history_actual_duration">Actual: %1$s</string>
+    <string name="dialog_actual_duration_title">Actual Duration</string>
+    <string name="btn_remove">Remove</string>
 
     <!-- Alarm Firing -->
     <string name="notif_firing_title">Time to practice…</string>

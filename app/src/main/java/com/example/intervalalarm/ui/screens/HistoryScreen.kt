@@ -1,5 +1,7 @@
 package com.example.intervalalarm.ui.screens
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -9,7 +11,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
@@ -18,6 +24,7 @@ import com.example.intervalalarm.BuildConfig
 import com.example.intervalalarm.R
 import com.example.intervalalarm.data.AlarmHistoryEntry
 import com.example.intervalalarm.ui.AlarmViewModel
+import com.example.intervalalarm.ui.components.TimeAloneKeypadDialog
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -44,6 +51,7 @@ private enum class HistoryClearOption(val labelRes: Int) {
 fun HistoryScreen(vm: AlarmViewModel) {
     val entries by vm.history.collectAsState()
     var showClearDialog by remember { mutableStateOf(false) }
+    var editingEntry by remember { mutableStateOf<AlarmHistoryEntry?>(null) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -94,7 +102,10 @@ fun HistoryScreen(vm: AlarmViewModel) {
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 items(entries, key = { it.id }) { entry ->
-                    HistoryItem(entry)
+                    HistoryItem(
+                        entry = entry,
+                        onLongPress = { editingEntry = entry }
+                    )
                 }
             }
         }
@@ -190,10 +201,40 @@ fun HistoryScreen(vm: AlarmViewModel) {
             }
         )
     }
+    editingEntry?.let { entry ->
+        val initialSeconds = entry.actualDurationSeconds
+            ?: if (entry.status == "FAILED" && entry.elapsedTimeSeconds > 0L) {
+                entry.elapsedTimeSeconds
+            } else {
+                entry.initialTimeAloneSeconds.coerceAtLeast(1L)
+            }
+        TimeAloneKeypadDialog(
+            seconds = initialSeconds,
+            title = stringResource(R.string.dialog_actual_duration_title),
+            onDismiss = { editingEntry = null },
+            onConfirm = { newSeconds ->
+                vm.updateHistoryActualDuration(entry.id, newSeconds)
+                editingEntry = null
+            },
+            onRemove = if (entry.actualDurationSeconds != null) {
+                {
+                    vm.updateHistoryActualDuration(entry.id, null)
+                    editingEntry = null
+                }
+            } else {
+                null
+            }
+        )
+    }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HistoryItem(entry: AlarmHistoryEntry) {
+private fun HistoryItem(
+    entry: AlarmHistoryEntry,
+    onLongPress: () -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
     val fmt = remember {
         DateTimeFormatter.ofPattern("EEE, dd MMM yyyy — HH:mm:ss")
     }
@@ -203,6 +244,7 @@ private fun HistoryItem(entry: AlarmHistoryEntry) {
             .format(fmt)
     }
 
+    val isCompleted = entry.status == "SUCCESS" || entry.status == "FAILED"
     val statusDetails = when (entry.status) {
         "DISMISSED" -> stringResource(R.string.history_status_dismissed)
         "INTERRUPTED" -> stringResource(R.string.history_status_interrupted)
@@ -215,8 +257,23 @@ private fun HistoryItem(entry: AlarmHistoryEntry) {
         else -> stringResource(R.string.history_status_fired)
     }
 
+    val cardModifier = if (isCompleted) {
+        Modifier
+            .fillMaxWidth()
+            .clip(CardDefaults.shape)
+            .combinedClickable(
+                onClick = {},
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongPress()
+                }
+            )
+    } else {
+        Modifier.fillMaxWidth()
+    }
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = cardModifier,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
@@ -230,10 +287,19 @@ private fun HistoryItem(entry: AlarmHistoryEntry) {
             Text(
                 text = statusDetails,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (entry.status == "SUCCESS") MaterialTheme.colorScheme.primary 
+                color = if (entry.status == "SUCCESS") MaterialTheme.colorScheme.primary
                         else if (entry.status == "FAILED") MaterialTheme.colorScheme.error
                         else MaterialTheme.colorScheme.onSurface
             )
+            entry.actualDurationSeconds?.let { actualSec ->
+                Text(
+                    text = stringResource(R.string.history_actual_duration, fmtSeconds(actualSec)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
         }
     }
 }

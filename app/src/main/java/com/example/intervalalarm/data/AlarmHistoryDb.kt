@@ -2,6 +2,8 @@ package com.example.intervalalarm.data
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "alarm_history")
@@ -10,7 +12,8 @@ data class AlarmHistoryEntry(
     val timestamp: Long = System.currentTimeMillis(),
     val status: String = "FIRED",
     val initialTimeAloneSeconds: Long = 0,
-    val elapsedTimeSeconds: Long = 0
+    val elapsedTimeSeconds: Long = 0,
+    val actualDurationSeconds: Long? = null
 )
 
 @Dao
@@ -28,6 +31,9 @@ interface AlarmHistoryDao {
     @Query("UPDATE alarm_history SET status = :status, elapsedTimeSeconds = :elapsedTimeSeconds WHERE id = :id")
     suspend fun updateOutcome(id: Long, status: String, elapsedTimeSeconds: Long)
 
+    @Query("UPDATE alarm_history SET actualDurationSeconds = :actualDurationSeconds WHERE id = :id")
+    suspend fun updateActualDuration(id: Long, actualDurationSeconds: Long?)
+
     @Query("DELETE FROM alarm_history WHERE timestamp < :cutoffMillis")
     suspend fun deleteBefore(cutoffMillis: Long)
 
@@ -35,12 +41,18 @@ interface AlarmHistoryDao {
     suspend fun clearAll()
 }
 
-@Database(entities = [AlarmHistoryEntry::class], version = 2, exportSchema = false)
+@Database(entities = [AlarmHistoryEntry::class], version = 3, exportSchema = false)
 abstract class AlarmHistoryDatabase : RoomDatabase() {
     abstract fun dao(): AlarmHistoryDao
 
     companion object {
         @Volatile private var INSTANCE: AlarmHistoryDatabase? = null
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE alarm_history ADD COLUMN actualDurationSeconds INTEGER")
+            }
+        }
 
         fun get(ctx: Context): AlarmHistoryDatabase =
             INSTANCE ?: synchronized(this) {
@@ -48,7 +60,8 @@ abstract class AlarmHistoryDatabase : RoomDatabase() {
                     ctx.applicationContext,
                     AlarmHistoryDatabase::class.java,
                     "alarm_history.db"
-                ).fallbackToDestructiveMigration(dropAllTables = true)
+                ).addMigrations(MIGRATION_2_3)
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build().also { INSTANCE = it }
             }
     }
