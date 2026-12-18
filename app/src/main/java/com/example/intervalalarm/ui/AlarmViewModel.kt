@@ -216,6 +216,10 @@ class AlarmViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun updateHistoryActualDuration(id: Long, actualDurationSeconds: Long?) {
+        viewModelScope.launch { historyDao.updateActualDuration(id, actualDurationSeconds) }
+    }
+
     fun clearHistoryBefore(cutoffMillis: Long) {
         viewModelScope.launch { historyDao.deleteBefore(cutoffMillis) }
     }
